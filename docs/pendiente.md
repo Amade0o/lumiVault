@@ -11,7 +11,7 @@ El responsable del proyecto es estudiante avanzado de Computación en la UNRC. Q
 
 ## Orden de trabajo acordado
 
-1. [ ] **Marcar la versión final 1 en GitHub.** Verificar qué commit de `main` corresponde al programa entregado a Marcelo. El candidato local es `f23ab14`. Publicar el tag de la entrega (nombre propuesto: `v1.0`) sobre ese commit antes de incorporar cambios al historial.
+1. [ ] **Marcar la versión final 1 en GitHub.** El responsable confirmó que la entrega a Marcelo corresponde al commit `142b8ac` («Botones de menu mas grandes»). Publicar el tag `v1.0` sobre ese commit y comprobar su destino en GitHub.
 2. [ ] **Cargar la base de Marcelo en una copia de trabajo del programa.** Usar `ULTIMA BASE DE DATOS/data/lumivault.db`; también se recibió `data.rar`. Con la aplicación cerrada, conservar el original y sus respaldos, preparar un directorio de trabajo separado y colocar la copia donde v1 espera `data/lumivault.db`. Abrirla y cotejar sus 160 productos, códigos, categorías y precios. La carga inicial debe reproducir lo que entregó Marcelo; la limpieza de costo, stock y categoría de prueba corresponde a cambios posteriores. Mantener los datos comerciales fuera de Git y del instalador.
 3. [ ] **Esperar la indicación del responsable para iniciar la revisión de bugs y errores.** En esa etapa, revisar la lista de fiabilidad de abajo, documentar qué se pudo reproducir, el impacto en el negocio y el arreglo más simple. Acordar las correcciones importantes y probarlas en una copia antes de avanzar a funcionalidades.
 4. [ ] **Implementar los cambios del negocio** después de los arreglos prioritarios. Al entregar, partir de una copia reciente para conservar también los productos y precios cargados por Marcelo mientras se hacía el trabajo.
