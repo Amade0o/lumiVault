@@ -6,7 +6,6 @@ La prioridad es conservar el catálogo y que cada consulta devuelva el precio de
 
 ## Para continuar en otro chat
 
-- [Lista completa de pendientes](pendiente.md) es la referencia principal para saber qué queda por hacer y en qué orden.
-- [Cambios y pendientes](CAMBIOS.md) reúne los pedidos del negocio, las propuestas de interfaz y el reparto sugerido para los productos de la categoría de prueba.
+La [lista de trabajo](pendiente.md) reúne los pedidos del negocio, las propuestas de diseño y las tareas técnicas, con su orden y estado.
 
 Seguir las instrucciones de [AGENTS.md](../AGENTS.md). El próximo trabajo de código empieza cuando lo indique el responsable del proyecto. Los commits quedan a su cargo.
