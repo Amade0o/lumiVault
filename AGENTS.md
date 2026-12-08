@@ -12,6 +12,8 @@ La integración se hace localmente, sin pull requests. Una vez verificado y comi
 
 ## Cómo trabajar en cada tarea
 
+El comercio usa este programa a diario. La prioridad de la v2 es corregir primero los fallos que afecten productos, precios, historial o recuperación de datos. Después se implementan las funcionalidades de Marcelo. Para cada arreglo crítico, reproducir el problema en una copia, comprobar el resultado al guardar y al fallar, y verificar qué pasó con los registros previos. Mantener los pedidos del cliente en la lista durante toda la estabilización.
+
 Tomar el catálogo que Marcelo cargó con la v1 como referencia durante la planificación, implementación y verificación de cada cambio. Si el cambio afecta la lectura, escritura o presentación de datos, probarlo con una copia representativa y cotejar el resultado por código de producto. Comprobar que los precios, las categorías y el historial conserven su significado, incluidos los códigos con ceros iniciales. En una migración, identificar de antemano las diferencias esperadas y verificar que solo se produzcan las acordadas. Las ubicaciones del original y de la copia de desarrollo figuran en [CONTEXTO.md](docs/CONTEXTO.md).
 
 1. Explicar brevemente qué se va a hacer. Empezar cuando el responsable autorice esa tarea. Una casilla pendiente indica trabajo previsto y requiere su indicación para comenzar.
