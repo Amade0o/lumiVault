@@ -8,11 +8,14 @@ El responsable del proyecto es estudiante avanzado de Computación en la UNRC. Q
 
 - [x] Agregar casillas a las tareas documentadas y registrar en AGENTS.md la doble revisión, el marcado automático al finalizar y la consulta antes de empezar otra tarea.
 - [x] Unificar los pedidos, las propuestas y el seguimiento en este archivo.
+- [x] Registrar para los próximos chats cómo contrastar los cambios con la base que Marcelo cargó con la v1.
+- [x] Crear la rama local `v2` desde `main` y documentar en AGENTS.md cómo crear e integrar las ramas de arreglos.
 
 ## Orden de trabajo acordado
 
-1. [ ] **Marcar la versión final 1 en GitHub.** El responsable confirmó que la entrega a Marcelo corresponde al commit `142b8ac` («Botones de menu mas grandes»). Publicar el tag `v1.0` sobre ese commit y comprobar su destino en GitHub.
-2. [ ] **Cargar la base de Marcelo en una copia de trabajo del programa.** Usar `ULTIMA BASE DE DATOS/data/lumivault.db`; también se recibió `data.rar`. Con la aplicación cerrada, conservar el original y sus respaldos, preparar un directorio de trabajo separado y colocar la copia donde v1 espera `data/lumivault.db`. Abrirla y cotejar sus 160 productos, códigos, categorías y precios. La carga inicial debe reproducir lo que entregó Marcelo; la limpieza de costo, stock y categoría de prueba corresponde a cambios posteriores. Mantener los datos comerciales fuera de Git y del instalador.
+1. [x] **Marcar la versión final 1 en GitHub.** El 7 de diciembre de 2026 se verificó que el tag publicado `v1.0` apunta al commit `142b8ac` («Botones de menu mas grandes»), la entrega a Marcelo.
+2. [x] **Cargar la base de Marcelo en una copia de trabajo del programa.** El 7 de diciembre de 2026 se abrió la copia en `../Trabajo-Marcelo/data/lumivault.db` con el JAR del ZIP entregado. Para volver a abrirla en consola desde el repositorio, usar `cd ../Trabajo-Marcelo` y luego `java -jar lumiVault.jar console`. Se cotejaron los 160 productos por código, nombre, categoría y precio de venta, incluidos seis códigos con cero inicial. Después de las consultas, la copia y sus respaldos coincidieron byte por byte con el original en `../ULTIMA BASE DE DATOS/data/lumivault.db`. La copia de trabajo queda fuera del repositorio y del paquete distribuible.
+   - [x] **Depurar con los datos de Marcelo desde `./gradlew run`.** El proyecto usa su propia copia persistente en `data/lumivault.db`, ignorada por Git. Se verificaron los 160 productos y las cuatro categorías. La base de desarrollo anterior (tres productos) quedó en `data/antes-de-marcelo.db`. El archivo recibido de Marcelo queda reservado como original.
 3. [ ] **Esperar la indicación del responsable para iniciar la revisión de bugs y errores.** En esa etapa, revisar la lista de fiabilidad de abajo, documentar qué se pudo reproducir, el impacto en el negocio y el arreglo más simple. Acordar las correcciones importantes y probarlas en una copia antes de avanzar a funcionalidades.
 4. [ ] **Implementar los cambios del negocio** después de los arreglos prioritarios. Al entregar, partir de una copia reciente para conservar también los productos y precios cargados por Marcelo mientras se hacía el trabajo.
 

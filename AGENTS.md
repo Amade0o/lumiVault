@@ -2,7 +2,17 @@
 
 Al abrir un chat, leer los Markdown de `docs/`. Consultar [CONTEXTO.md](docs/CONTEXTO.md) para entender el uso en el mostrador y [pendiente.md](docs/pendiente.md) para conocer el orden y el estado de las tareas. Los commits los hace siempre el responsable del proyecto.
 
+## Ramas de la versión 2
+
+Antes de empezar cada tarea, comprobar la rama activa y los cambios pendientes con `git status --short --branch`. Si la rama activa es `main`, avisar al responsable antes de editar. `main` queda reservada para las entregas y `v2` reúne el trabajo de la versión 2.
+
+Para cada arreglo autorizado, crear una rama desde `v2`, por ejemplo con `git switch -c fix/codigos-de-barras v2`. Si hay cambios pendientes de otra tarea, avisar antes de cambiar de rama para que el responsable pueda comitearlos en la que corresponde.
+
+La integración se hace localmente, sin pull requests. Una vez verificado y comiteado el arreglo por el responsable, volver a `v2` con `git switch v2` e integrar allí la rama con `git merge fix/codigos-de-barras`. Los merges que creen commits también quedan a cargo del responsable. Integrar `v2` en `main` cuando el responsable apruebe la entrega de la versión completa.
+
 ## Cómo trabajar en cada tarea
+
+Tomar el catálogo que Marcelo cargó con la v1 como referencia durante la planificación, implementación y verificación de cada cambio. Si el cambio afecta la lectura, escritura o presentación de datos, probarlo con una copia representativa y cotejar el resultado por código de producto. Comprobar que los precios, las categorías y el historial conserven su significado, incluidos los códigos con ceros iniciales. En una migración, identificar de antemano las diferencias esperadas y verificar que solo se produzcan las acordadas. Las ubicaciones del original y de la copia de desarrollo figuran en [CONTEXTO.md](docs/CONTEXTO.md).
 
 1. Explicar brevemente qué se va a hacer. Empezar cuando el responsable autorice esa tarea. Una casilla pendiente indica trabajo previsto y requiere su indicación para comenzar.
 2. Limitar el cambio a la tarea acordada. Preferir soluciones sencillas que el responsable pueda entender y mantener. Para pruebas que escriban datos, usar una copia de trabajo y preservar la base original de Marcelo.

@@ -6,6 +6,8 @@ La prioridad es conservar el catálogo y que cada consulta devuelva el precio de
 
 ## Para continuar en otro chat
 
+Marcelo armó su catálogo con la versión que recibió. Su base original, en `../ULTIMA BASE DE DATOS/data/lumivault.db` desde la raíz del repositorio, es la referencia para interpretar los datos existentes. Para depurar, `./gradlew run` abre una copia persistente en `data/lumivault.db`. Esa copia puede acumular cambios de prueba. Cuando haga falta reproducir el estado exacto de la entrega de datos, usar una copia nueva en una ubicación separada. Mantener el original y los datos comerciales fuera de los commits.
+
 La [lista de trabajo](pendiente.md) reúne los pedidos del negocio, las propuestas de diseño y las tareas técnicas, con su orden y estado.
 
 Seguir las instrucciones de [AGENTS.md](../AGENTS.md). El próximo trabajo de código empieza cuando lo indique el responsable del proyecto. Los commits quedan a su cargo.
