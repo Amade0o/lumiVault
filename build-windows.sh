@@ -1,72 +1,45 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-echo "🚀 LumiVault - Construcción de Ejecutable para Windows"
-echo "======================================================"
-
-# Colores
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # Sin color
-
-# Limpiar construcciones anteriores
-echo -e "\n${BLUE}[1/6]${NC} Limpiando construcciones anteriores..."
-rm -rf build/launch4j
-rm -rf build/libs
-rm -rf dist
-./gradlew clean
-
-# Construir el JAR con todas las dependencias
-echo -e "\n${BLUE}[2/6]${NC} Construyendo JAR con todas las dependencias..."
-./gradlew shadowJar
-
-# Crear el ejecutable .exe
-echo -e "\n${BLUE}[3/6]${NC} Generando ejecutable LumiVault.exe..."
-./gradlew createExe
-
-# Crear estructura de distribución
-echo -e "\n${BLUE}[4/6]${NC} Creando estructura de distribución..."
-mkdir -p dist/LumiVault/lib
-mkdir -p dist/LumiVault/data
-
-# Copiar archivos
-cp build/launch4j/LumiVault.exe dist/LumiVault/
-cp build/libs/lumiVault.jar dist/LumiVault/lib/
-
-# Descargar JRE de Windows (si no existe)
-JRE_DIR="dist/LumiVault/jre"
-if [ ! -d "$JRE_DIR" ]; then
-    echo -e "\n${BLUE}[5/6]${NC} Descargando JRE 21 para Windows..."
-    echo -e "${YELLOW}⚠️  Esto puede tardar varios minutos (descarga ~100 MB)${NC}"
-    
-    # URL del JRE de Adoptium (Temurin)
-    JRE_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.2%2B13/OpenJDK21U-jre_x64_windows_hotspot_21.0.2_13.zip"
-    JRE_ZIP="jre-temp.zip"
-    
-    # Descargar
-    wget -q --show-progress "$JRE_URL" -O "$JRE_ZIP"
-    
-    # Extraer
-    echo -e "${BLUE}Extrayendo JRE...${NC}"
-    unzip -q "$JRE_ZIP" -d dist/LumiVault/
-    
-    # Renombrar la carpeta del JRE
-    mv dist/LumiVault/jdk-21.0.2+13-jre dist/LumiVault/jre
-    
-    # Limpiar archivo temporal
-    rm "$JRE_ZIP"
-    
-    echo -e "${GREEN}✓ JRE descargado e instalado${NC}"
-else
-    echo -e "\n${BLUE}[5/6]${NC} JRE ya existe, omitiendo descarga..."
+version=${1-}
+zip_name=LumiVault-Windows.zip
+if [[ -n "$version" ]]; then
+    if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+        echo "Número de versión inválido: $version" >&2
+        exit 1
+    fi
+    zip_name="LumiVault-v${version}-Windows.zip"
 fi
 
-# Crear archivo README para el usuario
-echo -e "\n${BLUE}[6/6]${NC} Creando documentación..."
-cat > dist/LumiVault/README.txt << 'EOF'
+mkdir -p dist/jre-cache
+staging=$(mktemp -d "$PWD/dist/.package.XXXXXXXX")
+trap 'rm -rf -- "$staging"' EXIT
+
+jre_archive=OpenJDK21U-jre_x64_windows_hotspot_21.0.2_13.zip
+jre_cache="$PWD/dist/jre-cache/$jre_archive"
+jre_sha256=a29b88541bc11276de4c4cbdfac60e374ef8a34a415f61cb02a2b6a46f0e1064
+if [[ ! -f "$jre_cache" ]]; then
+    wget -q --show-progress -O "$staging/$jre_archive" \
+        "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.2%2B13/$jre_archive"
+    printf '%s  %s\n' "$jre_sha256" "$staging/$jre_archive" | sha256sum --check
+    mv -- "$staging/$jre_archive" "$jre_cache"
+fi
+printf '%s  %s\n' "$jre_sha256" "$jre_cache" | sha256sum --check
+
+./gradlew shadowJar createExe
+
+package="$staging/LumiVault"
+mkdir -p "$package/lib" "$package/data"
+cp build/launch4j/LumiVault.exe "$package/"
+cp build/libs/lumiVault.jar "$package/lib/"
+unzip -q "$jre_cache" -d "$staging"
+mv -- "$staging/jdk-21.0.2+13-jre" "$package/jre"
+test -s "$package/jre/bin/java.exe"
+
+cat > "$package/README.txt" << 'EOF'
 ╔══════════════════════════════════════════════════════════════╗
-║                      LUMIVAULT v1.0                          ║
+║                      LUMIVAULT                               ║
 ║              Sistema de Gestión de Inventario                ║
 ╚══════════════════════════════════════════════════════════════╝
 
@@ -89,6 +62,15 @@ INSTRUCCIONES DE USO:
    y funcionará sin necesidad de instalar nada.
 
 ────────────────────────────────────────────────────────────────
+ACTUALIZACIÓN DESDE UNA VERSIÓN ANTERIOR
+
+Cerrá el programa anterior y guardá una copia de la carpeta data que usás en el local.
+Descomprimí esta versión en una carpeta nueva con permiso de escritura.
+Antes de abrirla, copiá allí la carpeta data respaldada. Verificá que quede
+data/lumivault.db dentro de la carpeta nueva. Abrí el programa desde esa carpeta
+y comprobá tus últimos productos y precios. Si la lista aparece vacía, cerrá
+el programa y revisá la ubicación de la base. Conservá la instalación anterior.
+
 CONTENIDO DE LA CARPETA:
 ────────────────────────────────────────────────────────────────
 
@@ -104,10 +86,21 @@ README.txt       → Este archivo
 
 EOF
 
-echo -e "\n${GREEN}✓ Construcción completada exitosamente!${NC}"
-echo -e "\n📦 El ejecutable está en: ${BLUE}dist/LumiVault/${NC}"
-echo -e "\n📝 Próximos pasos:"
-echo -e "   1. Comprime la carpeta ${BLUE}dist/LumiVault/${NC} en un ZIP"
-echo -e "   2. Envía el ZIP a tus usuarios de Windows"
-echo -e "   3. Ellos solo deben descomprimir y hacer doble clic en ${BLUE}LumiVault.exe${NC}"
-echo ""
+if [[ -n "$version" ]]; then
+    printf 'LumiVault v%s\nFecha: %s\n' "$version" "$(date +%F)" > "$package/VERSION.txt"
+fi
+
+(
+    cd "$staging"
+    zip -qr "$zip_name" LumiVault/
+    unzip -tq "$zip_name"
+    unzip -Z1 "$zip_name" | awk '
+        /^LumiVault\/data\/.+/ || /\.(db|sqlite|sqlite3)(-(wal|shm|journal))?$/ {
+            print "Archivo de datos inesperado: " $0 > "/dev/stderr"
+            invalid = 1
+        }
+        END { exit invalid }
+    '
+)
+mv -T -- "$staging/$zip_name" "dist/$zip_name"
+printf 'ZIP verificado: dist/%s\n' "$zip_name"

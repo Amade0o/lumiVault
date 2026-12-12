@@ -10,6 +10,12 @@ Para cada arreglo autorizado, crear una rama desde `v2`, por ejemplo con `git sw
 
 La integración se hace localmente, sin pull requests. Una vez verificado y comiteado el arreglo por el responsable, volver a `v2` con `git switch v2` e integrar allí la rama con `git merge fix/codigos-de-barras`. Los merges que creen commits también quedan a cargo del responsable. Integrar `v2` en `main` cuando el responsable apruebe la entrega de la versión completa.
 
+## Catálogo de Marcelo al entregar la v2
+
+Preservar intacta la copia recibida. Probar siempre sobre duplicados. Al actualizar el local, usar el catálogo vigente de Marcelo, incluidos los productos que haya cargado desde que nos dio la copia. Seguir el procedimiento de [actualización](README.md#actualizar-el-local-de-marcelo) y comprobar los códigos y precios antes de dar la entrega por terminada.
+
+Cuando se hable de instalar la v2 en la PC de Marcelo, recordar explícitamente el paso manual **antes de abrirla**: respaldar el catálogo vigente con v1 cerrada, copiarlo a la nueva instalación y verificarlo con el ejecutable final. Tomar como referencia el total de productos de ese día.
+
 ## Cómo trabajar en cada tarea
 
 El comercio usa este programa a diario. La prioridad de la v2 es corregir primero los fallos que afecten productos, precios, historial o recuperación de datos. Después se implementan las funcionalidades de Marcelo. Para cada arreglo crítico, reproducir el problema en una copia, comprobar el resultado al guardar y al fallar, y verificar qué pasó con los registros previos. Mantener los pedidos del cliente en la lista durante toda la estabilización.

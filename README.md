@@ -42,7 +42,7 @@ LumiVault es una aplicación de escritorio para administrar el stock de un comer
 ## Requisitos
 
 - JDK 21
-- Para generar el ejecutable de Windows: `wget`, `unzip` y `zip` (los scripts están pensados para Linux)
+- Para generar el ejecutable de Windows: `wget`, `sha256sum`, `unzip` y `zip` (los scripts están pensados para Linux)
 
 ## Uso
 
@@ -66,11 +66,20 @@ El proyecto genera un paquete portable que incluye su propio JRE, por lo que el 
 
 | Script                 | Descripción |
 |------------------------|-------------|
-| `build-windows.sh`     | Build completo: genera `LumiVault.exe`, descarga el JRE 21 y arma `dist/LumiVault/`. |
-| `rebuild-quick.sh`     | Recompila y actualiza `dist/LumiVault-Windows.zip` sin volver a descargar el JRE. |
+| `build-windows.sh`     | Genera y verifica `dist/LumiVault-Windows.zip`. |
+| `rebuild-quick.sh`     | Recompila y actualiza `dist/LumiVault-Windows.zip` usando el JRE en caché. |
 | `rebuild-version.sh`   | Igual que el anterior, pero genera un ZIP con número de versión. |
 
+Los tres scripts arman el ZIP en una carpeta temporal. La primera ejecución descarga el JRE en `dist/jre-cache/` y cada compilación verifica su SHA-256. El ZIP incluye una carpeta `data/` vacía.
+
 El usuario final solo tiene que descomprimir el ZIP y abrir `LumiVault.exe`.
+
+## Actualizar el local de Marcelo
+
+1. Con v1 cerrada, identificar la carpeta `data` que realmente usaba Marcelo. Guardar una copia completa de esa carpeta y conservar la instalación anterior. Si Marcelo siguió cargando productos, tomar los datos actuales del local.
+2. Descomprimir la nueva versión en una carpeta nueva con permiso de escritura. Antes del primer inicio, copiar allí la carpeta `data` respaldada. Debe quedar `data/lumivault.db` directamente dentro de la nueva instalación.
+3. Abrir el programa desde la carpeta nueva. La aplicación actual resuelve la ruta desde su directorio de trabajo. Si aparece un catálogo vacío, cerrar y comprobar la ruta antes de cargar o cambiar productos.
+4. Contar los productos de la base vigente y verificar ese mismo total en la versión nueva, aunque ya supere los 160. Comparar los códigos y precios con la copia de origen, incluidas las altas recientes y los códigos con ceros iniciales. Conservar el respaldo previo a cualquier migración. La base de depuración se reserva para pruebas.
 
 ## Estructura del proyecto
 
