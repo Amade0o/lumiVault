@@ -334,8 +334,7 @@ class ControllerIntegrationTest {
         productToUpdate.setId("7777777777777");
         double newCostPrice = 12.0;
         double newSalePrice = 20.0;
-        Object[] priceData = {productToUpdate, newCostPrice, newSalePrice};
-        controller.executeCommand(CommandType.UPDATE_PRICE, priceData);
+        controller.updatePrice(productToUpdate, newCostPrice, newSalePrice);
 
         // Then - Verify prices were updated
         products = controller.getAllProducts();
@@ -355,10 +354,9 @@ class ControllerIntegrationTest {
         // Given
         Product product = new Product();
         product.setId("9999999999999");
-        Object[] priceData = {product, 10.0, 15.0};
 
         // When/Then
-        assertThatThrownBy(() -> controller.executeCommand(CommandType.UPDATE_PRICE, priceData))
+        assertThatThrownBy(() -> controller.updatePrice(product, 10.0, 15.0))
             .isInstanceOf(SQLException.class)
             .hasMessageContaining("no existe");
     }
@@ -377,9 +375,8 @@ class ControllerIntegrationTest {
         // When/Then - Try to update with negative cost
         Product productToUpdate = new Product();
         productToUpdate.setId("6666666666666");
-        Object[] priceData = {productToUpdate, -5.0, 15.0};
 
-        assertThatThrownBy(() -> controller.executeCommand(CommandType.UPDATE_PRICE, priceData))
+        assertThatThrownBy(() -> controller.updatePrice(productToUpdate, -5.0, 15.0))
             .isInstanceOf(SQLException.class)
             .hasMessageContaining("precio de costo no puede ser negativo");
     }
@@ -398,9 +395,8 @@ class ControllerIntegrationTest {
         // When/Then - Try to update with sale price lower than cost
         Product productToUpdate = new Product();
         productToUpdate.setId("5555555555555");
-        Object[] priceData = {productToUpdate, 20.0, 15.0};
 
-        assertThatThrownBy(() -> controller.executeCommand(CommandType.UPDATE_PRICE, priceData))
+        assertThatThrownBy(() -> controller.updatePrice(productToUpdate, 20.0, 15.0))
             .isInstanceOf(SQLException.class)
             .hasMessageContaining("precio de venta no puede ser menor que el precio de costo");
     }

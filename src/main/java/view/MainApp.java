@@ -1176,8 +1176,7 @@
                                 product.setId(productId.trim());
 
                                 // Execute update price command
-                                Object[] priceData = {product, newCostPrice, newSalePrice};
-                                controller.executeCommand(CommandType.UPDATE_PRICE, priceData);
+                                controller.updatePrice(product, newCostPrice, newSalePrice);
                                 
                                 appendOutput(String.format("✓ Precios actualizados para producto ID %s: Costo=$%.2f, Venta=$%.2f",
                                     productId.trim(), newCostPrice, newSalePrice));
@@ -1596,15 +1595,8 @@
                 
                 // Filter on search
                 searchField.textProperty().addListener((observable, oldValue, newValue) -> {
-                    String searchText = newValue.toLowerCase().trim();
-                    if (searchText.isEmpty()) {
-                        table.setItems(javafx.collections.FXCollections.observableArrayList(allProducts));
-                    } else {
-                        List<Product> filtered = allProducts.stream()
-                            .filter(p -> p.getName().toLowerCase().contains(searchText))
-                            .toList();
-                        table.setItems(javafx.collections.FXCollections.observableArrayList(filtered));
-                    }
+                    List<Product> filtered = controller.searchProducts(allProducts, newValue);
+                    products.setAll(filtered);
                 });
                 
                 Label searchLabel = new Label("🔍 Buscar:");

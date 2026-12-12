@@ -15,6 +15,7 @@ import model.Product;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,18 +46,21 @@ public class InventoryStepDefinitions {
 
     @Given("I add product {string} with barcode {string}, sale price {double}, and stock {int}")
     public void addProduct(String name, String barcode, double price, int stock) throws SQLException {
-        controller.executeCommand(CommandType.ADD_PRODUCT, new Product(barcode, name, 0, price, stock, null));
+        Product product = new Product(barcode, name, 0, price, stock, null);
+        controller.executeCommand(CommandType.ADD_PRODUCT, product);
     }
 
     @Given("I add product {string} with barcode {string} to category {string}")
     public void addCategorizedProduct(String name, String barcode, String categoryName) throws SQLException {
-        controller.executeCommand(CommandType.ADD_PRODUCT,
-            new Product(barcode, name, 0, 15, 0, categoryNamed(categoryName)));
+        Category category = categoryNamed(categoryName);
+        Product product = new Product(barcode, name, 0, 15, 0, category);
+        controller.executeCommand(CommandType.ADD_PRODUCT, product);
     }
 
     @When("I set the sale price of barcode {string} to {double}")
     public void changePrice(String barcode, double price) throws SQLException {
-        controller.executeCommand(CommandType.UPDATE_PRICE, new Object[]{productWithBarcode(barcode), 0.0, price});
+        Product product = productWithBarcode(barcode);
+        controller.updatePrice(product, 0.0, price);
     }
 
     @When("I remove product with barcode {string}")
@@ -97,7 +101,9 @@ public class InventoryStepDefinitions {
 
     @Then("barcode {string} should belong to category {string}")
     public void verifyCategory(String barcode, String name) throws SQLException {
-        assertThat(productWithBarcode(barcode).getCategory().getId()).isEqualTo(categoryNamed(name).getId());
+        Product product = productWithBarcode(barcode);
+        Category expectedCategory = categoryNamed(name);
+        assertThat(product.getCategory().getId()).isEqualTo(expectedCategory.getId());
     }
 
     @Then("barcode {string} should have no category")
@@ -155,22 +161,30 @@ public class InventoryStepDefinitions {
 
     @Then("the latest movement for barcode {string} should be {word} with quantity {int}")
     public void verifyLatestMovement(String barcode, String type, int quantity) throws SQLException {
-        assertThat(controller.getMovementsForProduct(barcode)).first().satisfies(movement -> {
-            assertThat(movement.getProduct().getId()).isEqualTo(barcode);
-            assertThat(movement.getType()).isEqualTo(Movement.MovementType.valueOf(type));
-            assertThat(movement.getQuantity()).isEqualTo(quantity);
-        });
+        List<Movement> movements = controller.getMovementsForProduct(barcode);
+        assertThat(movements).isNotEmpty();
+        Movement movement = movements.getFirst();
+        Movement.MovementType expectedType = Movement.MovementType.valueOf(type);
+        assertThat(movement.getProduct().getId()).isEqualTo(barcode);
+        assertThat(movement.getType()).isEqualTo(expectedType);
+        assertThat(movement.getQuantity()).isEqualTo(quantity);
     }
 
     private Product productWithBarcode(String barcode) throws SQLException {
-        return controller.getAllProducts().stream()
-            .filter(product -> barcode.equals(product.getId()))
-            .findFirst().orElseThrow(() -> new AssertionError("Product not found: " + barcode));
+        for (Product product : controller.getAllProducts()) {
+            if (barcode.equals(product.getId())) {
+                return product;
+            }
+        }
+        throw new AssertionError("Product not found: " + barcode);
     }
 
     private Category categoryNamed(String name) throws SQLException {
-        return controller.getAllCategories().stream()
-            .filter(category -> name.equals(category.getName()))
-            .findFirst().orElseThrow(() -> new AssertionError("Category not found: " + name));
+        for (Category category : controller.getAllCategories()) {
+            if (name.equals(category.getName())) {
+                return category;
+            }
+        }
+        throw new AssertionError("Category not found: " + name);
     }
 }

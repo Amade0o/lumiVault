@@ -43,14 +43,6 @@ public class Controller {
             case REMOVE_PRODUCT:
                 command = new RemoveProductCommand((String) data);
                 break;
-            case UPDATE_PRICE:
-                // Expects Object[] with {Product, newCostPrice, newSalePrice}
-                Object[] priceData = (Object[]) data;
-                Product product = (Product) priceData[0];
-                double newCostPrice = (double) priceData[1];
-                double newSalePrice = (double) priceData[2];
-                command = new UpdatePriceCommand(product, newCostPrice, newSalePrice);
-                break;
             case ADD_CATEGORY:
                 command = new AddCategoryCommand((Category) data);
                 break;
@@ -68,6 +60,11 @@ public class Controller {
         command.execute();
     }
     
+    public void updatePrice(Product product, double newCostPrice, double newSalePrice) throws SQLException {
+        UpdatePriceCommand command = new UpdatePriceCommand(product, newCostPrice, newSalePrice);
+        command.execute();
+    }
+
     // ==================== QUERY METHODS ====================
     
     /**
@@ -113,6 +110,22 @@ public class Controller {
         return products;
     }
     
+    public List<Product> searchProducts(List<Product> allProducts, String searchTerm) {
+        String searchText = searchTerm.toLowerCase().trim();
+        if (searchText.isEmpty()) {
+            return allProducts;
+        }
+
+        List<Product> results = new ArrayList<>();
+        for (Product product : allProducts) {
+            String productName = product.getName().toLowerCase();
+            if (productName.contains(searchText)) {
+                results.add(product);
+            }
+        }
+        return results;
+    }
+
     /**
      * Gets all categories.
      * 

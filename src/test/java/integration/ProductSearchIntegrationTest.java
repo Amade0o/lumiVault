@@ -13,7 +13,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -68,10 +67,7 @@ public class ProductSearchIntegrationTest {
         Product product = createAndAddProduct("Coca Cola 2L", "12345");
         
         // When
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results = allProducts.stream()
-                .filter(p -> p.getName().equalsIgnoreCase("Coca Cola 2L"))
-                .collect(Collectors.toList());
+        List<Product> results = searchProducts("Coca Cola 2L");
         
         // Then
         assertThat(results).hasSize(1);
@@ -88,10 +84,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Pepsi Cola 2L", "12347");
         
         // When
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results = allProducts.stream()
-                .filter(p -> p.getName().toLowerCase().contains("coca"))
-                .collect(Collectors.toList());
+        List<Product> results = searchProducts("coca");
         
         // Then
         assertThat(results).hasSize(2);
@@ -106,10 +99,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Coca Cola 2L", "12345");
         
         // When
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results = allProducts.stream()
-                .filter(p -> p.getName().toLowerCase().contains("sprite"))
-                .collect(Collectors.toList());
+        List<Product> results = searchProducts("sprite");
         
         // Then
         assertThat(results).isEmpty();
@@ -121,7 +111,7 @@ public class ProductSearchIntegrationTest {
     @DisplayName("Search in empty database should return empty list")
     void testSearchInEmptyDatabase() throws SQLException {
         // When
-        List<Product> allProducts = controller.getAllProducts();
+        List<Product> allProducts = searchProducts("coca");
         
         // Then
         assertThat(allProducts).isEmpty();
@@ -136,10 +126,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Product C", "C003");
         
         // When
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results = allProducts.stream()
-                .filter(p -> p.getName().toLowerCase().contains(""))
-                .collect(Collectors.toList());
+        List<Product> results = searchProducts("");
         
         // Then
         assertThat(results).hasSize(3);
@@ -153,17 +140,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Product B", "B002");
         
         // When
-        String searchText = "   ".toLowerCase().trim();
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results;
-        
-        if (searchText.isEmpty()) {
-            results = allProducts;
-        } else {
-            results = allProducts.stream()
-                    .filter(p -> p.getName().toLowerCase().contains(searchText))
-                    .collect(Collectors.toList());
-        }
+        List<Product> results = searchProducts("   ");
         
         // Then
         assertThat(results).hasSize(2);
@@ -177,10 +154,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct(longName, "LONG001");
         
         // When
-        List<Product> allProducts = controller.getAllProducts();
-        List<Product> results = allProducts.stream()
-                .filter(p -> p.getName().toLowerCase().contains("aaa"))
-                .collect(Collectors.toList());
+        List<Product> results = searchProducts("aaa");
         
         // Then
         assertThat(results).hasSize(1);
@@ -245,8 +219,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Coca Cola", "COKE001");
         
         // When
-        String normalizedSearch = searchTerm.toLowerCase().trim();
-        List<Product> results = searchProducts(normalizedSearch);
+        List<Product> results = searchProducts(searchTerm);
         
         // Then
         assertThat(results).hasSize(1);
@@ -398,7 +371,7 @@ public class ProductSearchIntegrationTest {
         createAndAddProduct("Test Product", "TEST001");
         
         // When - Normal operation
-        List<Product> results = controller.getAllProducts();
+        List<Product> results = searchProducts("Test");
         
         // Then
         assertThat(results).hasSize(1);
@@ -418,14 +391,6 @@ public class ProductSearchIntegrationTest {
 
     private List<Product> searchProducts(String searchTerm) throws SQLException {
         List<Product> allProducts = controller.getAllProducts();
-        String searchText = searchTerm.toLowerCase().trim();
-        
-        if (searchText.isEmpty()) {
-            return allProducts;
-        }
-        
-        return allProducts.stream()
-                .filter(p -> p.getName().toLowerCase().contains(searchText))
-                .collect(Collectors.toList());
+        return controller.searchProducts(allProducts, searchTerm);
     }
 }
