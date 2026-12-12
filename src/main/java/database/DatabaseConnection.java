@@ -57,7 +57,7 @@ public class DatabaseConnection {
             System.out.println("✓ Connected to SQLite: " + databasePath);
             
             createAutomaticBackup(databasePath);
-            createTablesIfNotExist();
+            createTablesIfNotExist(connection);
         }
         return connection;
     }
@@ -121,7 +121,7 @@ public class DatabaseConnection {
     /**
      * Creates all required tables if they don't exist.
      */
-    private void createTablesIfNotExist() throws SQLException {
+    public static void createTablesIfNotExist(Connection connection) throws SQLException {
         String createCategoryTableSql = """
             CREATE TABLE IF NOT EXISTS categoria (
                 id_categoria INTEGER PRIMARY KEY AUTOINCREMENT,

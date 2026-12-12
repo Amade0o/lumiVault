@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,15 +25,19 @@ class UpdatePriceCommandTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        connection = DatabaseConnection.getInstance().getConnection();
+        connection = DriverManager.getConnection("jdbc:sqlite::memory:");
+        DatabaseConnection.createTablesIfNotExist(connection);
+        DatabaseConnection.setTestConnection(connection);
         // Create a test product for price updates
         createTestProduct("TEST_PRICE_001", "Test Product", 10.0, 15.0);
     }
 
     @AfterEach
     void tearDown() throws SQLException {
-        // Clean up test data
-        deleteTestProduct("TEST_PRICE_001");
+        DatabaseConnection.clearTestConnection();
+        if (connection != null) {
+            connection.close();
+        }
     }
 
     @Test
@@ -205,22 +210,6 @@ class UpdatePriceCommandTest {
             statement.setDouble(3, costPrice);
             statement.setDouble(4, salePrice);
             statement.setInt(5, 0);
-            statement.executeUpdate();
-        }
-    }
-
-    private void deleteTestProduct(String id) throws SQLException {
-        // Delete movements first (foreign key constraint)
-        String deleteMovements = "DELETE FROM movimiento WHERE id_producto = ?";
-        try (PreparedStatement statement = connection.prepareStatement(deleteMovements)) {
-            statement.setString(1, id);
-            statement.executeUpdate();
-        }
-
-        // Delete product
-        String deleteProduct = "DELETE FROM producto WHERE id_producto = ?";
-        try (PreparedStatement statement = connection.prepareStatement(deleteProduct)) {
-            statement.setString(1, id);
             statement.executeUpdate();
         }
     }
