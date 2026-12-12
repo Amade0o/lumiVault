@@ -51,6 +51,17 @@ public class ProductSearchIntegrationTest {
     // ==================== BASIC SEARCH TESTS ====================
 
     @Test
+    void preservesLongBarcodeInProductAndHistory() throws SQLException {
+        String barcode = "0001234567890123456789";
+        createAndAddProduct("LED lamp", barcode);
+
+        assertThat(controller.getAllProducts()).extracting(Product::getId).containsExactly(barcode);
+        assertThat(controller.getMovementsForProduct(barcode))
+            .isNotEmpty()
+            .allSatisfy(movement -> assertThat(movement.getProduct().getId()).isEqualTo(barcode));
+    }
+
+    @Test
     @DisplayName("Search by exact product name should return matching product")
     void testSearchByExactName() throws SQLException {
         // Given

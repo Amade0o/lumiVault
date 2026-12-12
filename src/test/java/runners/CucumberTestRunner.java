@@ -6,13 +6,13 @@ import org.junit.runner.RunWith;
 
 @RunWith(Cucumber.class)
 @CucumberOptions(
-    features = "src/test/resources/features",
+    features = "classpath:features",
     glue = "steps",
     plugin = {
         "pretty",
-        "html:target/cucumber-reports/cucumber.html",
-        "json:target/cucumber-reports/cucumber.json",
-        "junit:target/cucumber-reports/cucumber.xml"
+        "html:build/reports/cucumber/cucumber.html",
+        "json:build/reports/cucumber/cucumber.json",
+        "junit:build/reports/cucumber/cucumber.xml"
     },
     monochrome = true
 )

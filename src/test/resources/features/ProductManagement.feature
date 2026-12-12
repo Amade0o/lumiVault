@@ -1,49 +1,30 @@
-Feature: Product Management
-  As a store manager
-  I want to manage products in my inventory
-  So that I can keep track of what I sell
+Feature: Product management
 
-  Background:
-    Given the inventory system is initialized
+  Scenario: Register and update a product with a long barcode
+    Given I add product "LED lamp" with barcode "0001234567890123456789", sale price 700.50, and stock 0
+    And I add product "Other lamp" with barcode "1234567890123456789", sale price 100.00, and stock 2
+    Then barcode "0001234567890123456789" should identify "LED lamp" with sale price 700.50 and stock 0
+    When I set the sale price of barcode "0001234567890123456789" to 825.25
+    Then barcode "0001234567890123456789" should identify "LED lamp" with sale price 825.25 and stock 0
+    And barcode "1234567890123456789" should identify "Other lamp" with sale price 100.00 and stock 2
+    And the latest movement for barcode "0001234567890123456789" should be PRICE_UPDATE with quantity 0
 
-  Scenario: Add a new product
-    When I add a product with name "Laptop", cost price 500.00, sale price 700.00, and stock 10
-    Then the product should be saved successfully
-    And I should be able to retrieve the product from inventory
+  Scenario: Reject a duplicate barcode
+    Given I add product "LED lamp" with barcode "0001234567890123456789", sale price 700.50, and stock 0
+    Then a second product with barcode "0001234567890123456789" should be rejected
+    And barcode "0001234567890123456789" should identify "LED lamp" with sale price 700.50 and stock 0
+    And the catalog should contain 1 products
 
-  Scenario: Add product with category
-    Given a category "Electronics" exists
-    When I add a product "Mouse" with cost price 10.00, sale price 15.00, stock 5, and category "Electronics"
-    Then the product should be saved with the category
-    And the product should appear in category listings
+  Scenario: Remove a product by its barcode
+    Given I add product "Old lamp" with barcode "00012", sale price 10.00, and stock 5
+    And I add product "Current lamp" with barcode "12", sale price 20.00, and stock 0
+    When I remove product with barcode "00012"
+    Then barcode "00012" should be absent from the catalog
+    And barcode "12" should identify "Current lamp" with sale price 20.00 and stock 0
 
-  Scenario: List all products
-    Given the following products exist:
-      | name     | cost_price | sale_price | stock |
-      | Laptop   | 500.00     | 700.00     | 10    |
-      | Mouse    | 10.00      | 15.00      | 5     |
-      | Keyboard | 20.00      | 30.00      | 8     |
-    When I request all products
-    Then I should see 3 products
-    And the products should include "Laptop", "Mouse", and "Keyboard"
+  Scenario: Reject removal of an unknown barcode
+    Then removing missing barcode "00099" should fail
 
-  Scenario: Remove existing product
-    Given a product "Old Product" exists with stock 5
-    When I remove the product "Old Product"
-    Then the product should be removed from inventory
-    And the product should not appear in listings
-
-  Scenario: Try to remove non-existent product
-    When I try to remove a product with ID 999
-    Then the removal should fail
-    And I should get an error message
-
-  Scenario: Product with zero stock
-    When I add a product "Out of Stock" with cost price 10.00, sale price 15.00, and stock 0
-    Then the product should be saved successfully
-    And the stock should be 0
-
-  Scenario: Product with zero prices
-    When I add a product "Free Item" with cost price 0.00, sale price 0.00, and stock 1
-    Then the product should be saved successfully
-    And both prices should be 0.00
+  Scenario: Keep an item whose sale price is zero
+    Given I add product "Price pending" with barcode "00123", sale price 0.00, and stock 1
+    Then barcode "00123" should identify "Price pending" with sale price 0.00 and stock 1

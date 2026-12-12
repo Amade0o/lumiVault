@@ -42,7 +42,7 @@ public class TestDatabaseConnection {
             // Create producto table
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS producto (
-                    id_producto VARCHAR(13) PRIMARY KEY,
+                    id_producto VARCHAR PRIMARY KEY,
                     nombre TEXT NOT NULL UNIQUE,
                     precio_costo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
                     precio_venta DECIMAL(10,2) NOT NULL DEFAULT 0.00,
@@ -56,7 +56,7 @@ public class TestDatabaseConnection {
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS movimiento (
                     id_movimiento INTEGER PRIMARY KEY AUTO_INCREMENT,
-                    id_producto VARCHAR(13),
+                    id_producto VARCHAR,
                     id_categoria INTEGER,
                     cantidad INTEGER,
                     tipo VARCHAR(50),

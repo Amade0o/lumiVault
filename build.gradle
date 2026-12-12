@@ -87,8 +87,20 @@ tasks.named('startShadowScripts') {
     dependsOn tasks.jar
 }
 
+def cucumberTest = tasks.register('cucumberTest', Test) {
+    description = 'Runs the Cucumber inventory scenarios.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnit()
+    filter {
+        includeTestsMatching 'runners.CucumberTestRunner'
+    }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
+    dependsOn cucumberTest
 }
 
 tasks.withType(JavaCompile) {
