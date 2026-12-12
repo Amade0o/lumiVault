@@ -2,6 +2,7 @@ package controller;
 
 import database.DatabaseConnection;
 import model.Category;
+import model.Movement;
 import model.Product;
 import model.command.*;
 import org.junit.jupiter.api.AfterEach;
@@ -57,6 +58,43 @@ class CatalogTransactionTest {
         add.execute();
         assertEquals(3, stock());
         assertEquals(2, productHistoryCount());
+    }
+
+    @Test
+    void failedStockOperationsLeaveStockAndHistoryIntact() throws SQLException {
+        product.setStockQuantity(0);
+        new AddCategoryCommand(category).execute();
+        new AddProductCommand(product).execute();
+        Controller controller = new Controller();
+        Movement movement = new Movement();
+        movement.setProduct(product);
+        movement.setQuantity(1);
+        movement.setType(Movement.MovementType.STOCK_EXIT);
+        int previousCount = productHistoryCount();
+        int previousId = movement.getId();
+
+        SQLException failure = assertThrows(SQLException.class,
+            () -> controller.executeCommand(CommandType.REMOVE_STOCK, movement));
+        assertTrue(failure.getMessage().contains("Insufficient stock"));
+        assertEquals(0, stock());
+        assertEquals(previousCount, productHistoryCount());
+        assertEquals(previousId, movement.getId());
+
+        movement.setType(Movement.MovementType.STOCK_ENTRY);
+        reject("UPDATE OF cantidad_stock ON producto");
+        assertRejected(() -> controller.executeCommand(CommandType.ADD_STOCK, movement));
+        assertEquals(0, stock());
+        assertEquals(previousCount, productHistoryCount());
+        assertEquals(previousId, movement.getId());
+        allowWrites();
+
+        controller.executeCommand(CommandType.ADD_STOCK, movement);
+        assertEquals(1, stock());
+        assertTrue(movement.getId() > 0);
+        movement.setType(Movement.MovementType.STOCK_EXIT);
+        controller.executeCommand(CommandType.REMOVE_STOCK, movement);
+        assertEquals(0, stock());
+        assertEquals(previousCount + 2, productHistoryCount());
     }
 
     @Test

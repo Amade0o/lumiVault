@@ -33,7 +33,7 @@ public class AddCategoryCommand extends CatalogCommand {
     @Override
     protected void write(Connection connection) throws SQLException {
         generatedId = insertCategory(connection);
-        recordCategoryCreationMovement();
+        recordCategoryCreationMovement(connection);
     }
 
     private int insertCategory(Connection connection) throws SQLException {
@@ -64,7 +64,7 @@ public class AddCategoryCommand extends CatalogCommand {
     /**
      * Records a category creation movement.
      */
-    private void recordCategoryCreationMovement() throws SQLException {
+    private void recordCategoryCreationMovement(Connection connection) throws SQLException {
         Movement categoryCreatedMovement = new Movement();
 
         categoryCreatedMovement.setType(Movement.MovementType.CATEGORY_CREATED);
@@ -72,7 +72,7 @@ public class AddCategoryCommand extends CatalogCommand {
         categoryCreatedMovement.setDateTime(LocalDateTime.now());
         
         AddStockCommand movementCommand = new AddStockCommand(categoryCreatedMovement);
-        movementCommand.execute();
+        movementCommand.write(connection);
     }
     
     /**

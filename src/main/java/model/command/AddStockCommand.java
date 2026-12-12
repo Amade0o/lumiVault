@@ -1,6 +1,5 @@
 package model.command;
 
-import database.DatabaseConnection;
 import model.Movement;
 
 import java.sql.Connection;
@@ -16,9 +15,10 @@ import java.time.format.DateTimeFormatter;
  * Updates product stock automatically based on movement type.
  * Implements the Command Pattern for user actions.
  */
-public class AddStockCommand implements Command {
+public class AddStockCommand extends CatalogCommand {
 
-    private Movement movement;
+    private final Movement movement;
+    private int generatedId;
 
     public AddStockCommand(Movement movement) {
         this.movement = movement;
@@ -31,22 +31,28 @@ public class AddStockCommand implements Command {
      */
     @Override
     public void execute() throws SQLException {
-        insertMovement();
+        super.execute();
+        movement.setId(generatedId);
     }
 
     /**
      * Inserts a movement into the database and updates product stock.
      */
-    private int insertMovement() throws SQLException {
-        // Validate movement data
+    @Override
+    protected void write(Connection connection) throws SQLException {
         validateMovement();
-        
+        generatedId = insertMovement(connection);
+        if (movement.getType() == Movement.MovementType.STOCK_ENTRY ||
+            movement.getType() == Movement.MovementType.STOCK_EXIT) {
+            updateProductStock(connection);
+        }
+    }
+
+    private int insertMovement(Connection connection) throws SQLException {
         String insertMovementSql = """
             INSERT INTO movimiento (id_producto, cantidad, tipo, descripcion, fecha)
             VALUES (?, ?, ?, ?, ?)
             """;
-
-        Connection connection = DatabaseConnection.getInstance().getConnection();
 
         try (PreparedStatement statement = connection.prepareStatement(
                 insertMovementSql, Statement.RETURN_GENERATED_KEYS)) {
@@ -76,15 +82,7 @@ public class AddStockCommand implements Command {
 
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
-                    int generatedId = generatedKeys.getInt(1);
-                    movement.setId(generatedId);
-
-                    if (movement.getType() == Movement.MovementType.STOCK_ENTRY ||
-                        movement.getType() == Movement.MovementType.STOCK_EXIT) {
-                        updateProductStock(connection);
-                    }
-
-                    return generatedId;
+                    return generatedKeys.getInt(1);
                 }
             }
         }

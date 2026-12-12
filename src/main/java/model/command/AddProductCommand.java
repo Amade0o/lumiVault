@@ -59,10 +59,10 @@ public class AddProductCommand extends CatalogCommand {
             statement.executeUpdate();
         }
         
-        recordProductCreationMovement();
+        recordProductCreationMovement(connection);
         
         if (productToAdd.getStockQuantity() > 0) {
-            recordInitialStockMovement();
+            recordInitialStockMovement(connection);
         }
 
     }
@@ -70,7 +70,7 @@ public class AddProductCommand extends CatalogCommand {
     /**
      * Records the product creation movement.
      */
-    private void recordProductCreationMovement() throws SQLException {
+    private void recordProductCreationMovement(Connection connection) throws SQLException {
         Movement productCreatedMovement = new Movement();
         productCreatedMovement.setProduct(productToAdd);
         productCreatedMovement.setType(Movement.MovementType.PRODUCT_CREATED);
@@ -78,13 +78,13 @@ public class AddProductCommand extends CatalogCommand {
         productCreatedMovement.setDateTime(LocalDateTime.now());
 
         AddStockCommand productCreatedCommand = new AddStockCommand(productCreatedMovement);
-        productCreatedCommand.execute();
+        productCreatedCommand.write(connection);
     }
     
     /**
      * Records the initial stock entry movement.
      */
-    private void recordInitialStockMovement() throws SQLException {
+    private void recordInitialStockMovement(Connection connection) throws SQLException {
         Movement stockEntryMovement = new Movement();
         stockEntryMovement.setProduct(productToAdd);
         stockEntryMovement.setQuantity(productToAdd.getStockQuantity());
@@ -93,7 +93,7 @@ public class AddProductCommand extends CatalogCommand {
         stockEntryMovement.setDateTime(LocalDateTime.now());
 
         AddStockCommand stockCommand = new AddStockCommand(stockEntryMovement);
-        stockCommand.execute();
+        stockCommand.write(connection);
     }
     
     /**
