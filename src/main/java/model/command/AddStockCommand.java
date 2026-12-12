@@ -88,7 +88,7 @@ public class AddStockCommand implements Command {
                 }
             }
         }
-        return -1;
+        throw new SQLException("No se obtuvo el ID del movimiento creado");
     }
 
     /**

@@ -1,6 +1,5 @@
 package model.command;
 
-import database.DatabaseConnection;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,7 +10,7 @@ import java.sql.SQLException;
  * Products with this category will have their category set to NULL.
  * Implements the Command Pattern.
  */
-public class RemoveCategoryCommand implements Command {
+public class RemoveCategoryCommand extends CatalogCommand {
     
     private final int categoryId;
     
@@ -19,22 +18,8 @@ public class RemoveCategoryCommand implements Command {
         this.categoryId = categoryId;
     }
     
-    /**
-     * Executes the remove category command.
-     * 
-     * @throws SQLException if a database error occurs
-     */
     @Override
-    public void execute() throws SQLException {
-        deleteCategory();
-    }
-    
-    /**
-     * Deletes a category from the database.
-     * Products with this category will have their category set to NULL.
-     */
-    private void deleteCategory() throws SQLException {
-        Connection connection = DatabaseConnection.getInstance().getConnection();
+    protected void write(Connection connection) throws SQLException {
         
         // Update products to remove category reference
         String updateProductsCategorySql = """

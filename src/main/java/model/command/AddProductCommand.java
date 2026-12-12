@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * Command to add products to the database.
  * Implements the Command Pattern.
  */
-public class AddProductCommand implements Command {
+public class AddProductCommand extends CatalogCommand {
     
     private Product productToAdd;
     
@@ -22,24 +22,11 @@ public class AddProductCommand implements Command {
         this.productToAdd = product;
     }
     
-    /**
-     * Executes the add product command.
-     * 
-     * @throws SQLException if a database error occurs
-     */
     @Override
-    public void execute() throws SQLException {
-        insertProduct();
-    }
-    
-    /**
-     * Inserts a product into the database.
-     */
-    private String insertProduct() throws SQLException {
+    protected void write(Connection connection) throws SQLException {
         // Validate product data
         validateProduct();
         
-        Connection connection = DatabaseConnection.getInstance().getConnection();
         
         boolean hasExistingId = productToAdd.getId() != null && !productToAdd.getId().trim().isEmpty();
         
@@ -77,8 +64,7 @@ public class AddProductCommand implements Command {
         if (productToAdd.getStockQuantity() > 0) {
             recordInitialStockMovement();
         }
-        
-        return productToAdd.getId();
+
     }
     
     /**

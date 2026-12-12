@@ -15,28 +15,28 @@ import java.time.LocalDateTime;
  * Command to add categories to the database.
  * Implements the Command Pattern.
  */
-public class AddCategoryCommand implements Command {
+public class AddCategoryCommand extends CatalogCommand {
 
-    private Category categoryToAdd;
+    private final Category categoryToAdd;
+    private int generatedId;
 
     public AddCategoryCommand(Category category) {
         this.categoryToAdd = category;
     }
 
-    /**
-     * Executes the add category command.
-     *
-     * @throws SQLException if a database error occurs
-     */
     @Override
     public void execute() throws SQLException {
-        insertCategory();
+        super.execute();
+        categoryToAdd.setId(generatedId);
     }
 
-    /**
-     * Inserts a category into the database.
-     */
-    private int insertCategory() throws SQLException {
+    @Override
+    protected void write(Connection connection) throws SQLException {
+        generatedId = insertCategory(connection);
+        recordCategoryCreationMovement();
+    }
+
+    private int insertCategory(Connection connection) throws SQLException {
         // Validate category data
         validateCategory();
         
@@ -44,8 +44,6 @@ public class AddCategoryCommand implements Command {
             INSERT INTO categoria (nombre)
             VALUES (?)
             """;
-
-        Connection connection = DatabaseConnection.getInstance().getConnection();
 
         try (PreparedStatement statement = connection.prepareStatement(
                 insertCategorySql, Statement.RETURN_GENERATED_KEYS)) {
@@ -56,26 +54,17 @@ public class AddCategoryCommand implements Command {
 
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
-                    int generatedId = generatedKeys.getInt(1);
-                    categoryToAdd.setId(generatedId);
-                    
-                    recordCategoryCreationMovement(generatedId);
-                    
-                    return generatedId;
+                    return generatedKeys.getInt(1);
                 }
             }
         }
-        return -1;
+        throw new SQLException("No se obtuvo el ID de la categoría creada");
     }
     
     /**
      * Records a category creation movement.
      */
-    private void recordCategoryCreationMovement(int categoryId) throws SQLException {
-        Category categoryWithId = new Category();
-        categoryWithId.setId(categoryId);
-        categoryWithId.setName(categoryToAdd.getName());
-        
+    private void recordCategoryCreationMovement() throws SQLException {
         Movement categoryCreatedMovement = new Movement();
 
         categoryCreatedMovement.setType(Movement.MovementType.CATEGORY_CREATED);
