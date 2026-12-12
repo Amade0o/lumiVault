@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.time.LocalDateTime;
 
 /**
@@ -36,13 +37,44 @@ public class UpdatePriceCommand implements Command {
     @Override
     public void execute() throws SQLException {
         validatePrices();
-        validateProductExists();
-        
-        double oldCostPrice = getCurrentCostPrice();
-        double oldSalePrice = getCurrentSalePrice();
-        
-        updateProductPrices();
-        recordPriceChangeMovement(oldCostPrice, oldSalePrice);
+        if (product.getId() == null || product.getId().isBlank()) {
+            throw new SQLException("El ID del producto es requerido");
+        }
+
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        if (!connection.getAutoCommit()) {
+            updateWithinExistingTransaction(connection);
+            return;
+        }
+
+        connection.setAutoCommit(false);
+        try {
+            savePricesAndHistory(connection);
+            connection.commit();
+        } catch (SQLException | RuntimeException failure) {
+            connection.rollback();
+            connection.setAutoCommit(true);
+            throw failure;
+        }
+        connection.setAutoCommit(true);
+    }
+
+    private void updateWithinExistingTransaction(Connection connection) throws SQLException {
+        Savepoint start = connection.setSavepoint();
+        try {
+            savePricesAndHistory(connection);
+        } catch (SQLException | RuntimeException failure) {
+            connection.rollback(start);
+            connection.releaseSavepoint(start);
+            throw failure;
+        }
+        connection.releaseSavepoint(start);
+    }
+
+    private void savePricesAndHistory(Connection connection) throws SQLException {
+        PreviousPrices previous = readPreviousPrices(connection);
+        updateProductPrices(connection);
+        recordPriceChangeMovement(connection, previous);
     }
     
     /**
@@ -60,74 +92,32 @@ public class UpdatePriceCommand implements Command {
         }
     }
     
-    /**
-     * Validates that the product exists in the database.
-     */
-    private void validateProductExists() throws SQLException {
-        if (product.getId() == null || product.getId().trim().isEmpty()) {
-            throw new SQLException("El ID del producto es requerido");
-        }
-        
-        String checkSql = "SELECT id_producto FROM producto WHERE id_producto = ?";
-        Connection connection = DatabaseConnection.getInstance().getConnection();
-        
-        try (PreparedStatement statement = connection.prepareStatement(checkSql)) {
+    private record PreviousPrices(double cost, double sale) {}
+
+    private PreviousPrices readPreviousPrices(Connection connection) throws SQLException {
+        String sql = "SELECT precio_costo, precio_venta FROM producto WHERE id_producto = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, product.getId());
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (!resultSet.next()) {
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
                     throw new SQLException("Producto con ID " + product.getId() + " no existe");
                 }
+                double cost = result.getDouble("precio_costo");
+                double sale = result.getDouble("precio_venta");
+                return new PreviousPrices(cost, sale);
             }
         }
     }
-    
-    /**
-     * Gets the current cost price from the database.
-     */
-    private double getCurrentCostPrice() throws SQLException {
-        String selectSql = "SELECT precio_costo FROM producto WHERE id_producto = ?";
-        Connection connection = DatabaseConnection.getInstance().getConnection();
-        
-        try (PreparedStatement statement = connection.prepareStatement(selectSql)) {
-            statement.setString(1, product.getId());
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getDouble("precio_costo");
-                }
-            }
-        }
-        return 0.0;
-    }
-    
-    /**
-     * Gets the current sale price from the database.
-     */
-    private double getCurrentSalePrice() throws SQLException {
-        String selectSql = "SELECT precio_venta FROM producto WHERE id_producto = ?";
-        Connection connection = DatabaseConnection.getInstance().getConnection();
-        
-        try (PreparedStatement statement = connection.prepareStatement(selectSql)) {
-            statement.setString(1, product.getId());
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getDouble("precio_venta");
-                }
-            }
-        }
-        return 0.0;
-    }
-    
+
     /**
      * Updates the product prices in the database.
      */
-    private void updateProductPrices() throws SQLException {
+    private void updateProductPrices(Connection connection) throws SQLException {
         String updateSql = """
             UPDATE producto 
             SET precio_costo = ?, precio_venta = ? 
             WHERE id_producto = ?
             """;
-        
-        Connection connection = DatabaseConnection.getInstance().getConnection();
         
         try (PreparedStatement statement = connection.prepareStatement(updateSql)) {
             statement.setDouble(1, newCostPrice);
@@ -144,13 +134,11 @@ public class UpdatePriceCommand implements Command {
     /**
      * Records the price change in the movement history.
      */
-    private void recordPriceChangeMovement(double oldCostPrice, double oldSalePrice) throws SQLException {
+    private void recordPriceChangeMovement(Connection connection, PreviousPrices previous) throws SQLException {
         String insertMovementSql = """
             INSERT INTO movimiento (id_producto, tipo, cantidad, fecha, descripcion)
             VALUES (?, ?, ?, ?, ?)
             """;
-        
-        Connection connection = DatabaseConnection.getInstance().getConnection();
         
         try (PreparedStatement statement = connection.prepareStatement(insertMovementSql)) {
             statement.setString(1, product.getId());
@@ -160,7 +148,7 @@ public class UpdatePriceCommand implements Command {
             
             String observations = String.format(
                 "Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
-                oldCostPrice, newCostPrice, oldSalePrice, newSalePrice
+                previous.cost(), newCostPrice, previous.sale(), newSalePrice
             );
             statement.setString(5, observations);
             

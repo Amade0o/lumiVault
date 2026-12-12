@@ -197,6 +197,46 @@ class UpdatePriceCommandTest {
         assertThat(prices[1]).isEqualTo(newPrice);
     }
 
+    @Test
+    void shouldKeepPreviousPricesWhenHistoryCannotBeSaved() throws SQLException {
+        String id = "TEST_PRICE_001";
+        Product product = new Product();
+        product.setId(id);
+        Controller controller = new Controller();
+        try (var statement = connection.createStatement()) {
+            statement.execute("""
+                CREATE TEMP TRIGGER reject_history BEFORE INSERT ON movimiento
+                BEGIN SELECT RAISE(ABORT, 'history unavailable'); END
+                """);
+        }
+
+        assertThatThrownBy(() -> controller.updatePrice(product, 12.0, 88.0))
+            .isInstanceOf(SQLException.class)
+            .hasMessageContaining("history unavailable");
+
+        double[] savedPrices = getProductPrices(id);
+        assertThat(savedPrices).containsExactly(10.0, 15.0);
+        assertThat(checkPriceUpdateMovementExists(id)).isFalse();
+        assertThat(connection.getAutoCommit()).isTrue();
+    }
+
+    @Test
+    void shouldLeaveCommitToCallerWhenTransactionAlreadyExists() throws SQLException {
+        String id = "TEST_PRICE_001";
+        Product product = new Product();
+        product.setId(id);
+        Controller controller = new Controller();
+        connection.setAutoCommit(false);
+        controller.updatePrice(product, 12.0, 88.0);
+        assertThat(checkPriceUpdateMovementExists(id)).isTrue();
+
+        connection.rollback();
+
+        double[] savedPrices = getProductPrices(id);
+        assertThat(savedPrices).containsExactly(10.0, 15.0);
+        assertThat(checkPriceUpdateMovementExists(id)).isFalse();
+    }
+
     // ==================== HELPER METHODS ====================
 
     private void createTestProduct(String id, String name, double costPrice, double salePrice) throws SQLException {
