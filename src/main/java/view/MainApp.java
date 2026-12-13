@@ -903,7 +903,7 @@
                                 TextInputDialog costDialog = new TextInputDialog("0.0");
                                 costDialog.setTitle("Precio de Costo");
                                 costDialog.setHeaderText("Precio de Costo");
-                                costDialog.setContentText("Precio de costo:");
+                                costDialog.setContentText("Precio de costo:\n" + PriceInput.HINT);
                                 costDialog.getDialogPane().setMinWidth(750);
                                 costDialog.getDialogPane().setMinHeight(320);
                                 costDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
@@ -911,13 +911,13 @@
 
                                 costDialog.showAndWait().ifPresent(costStr -> {
                                     try {
-                                        double costPrice = Double.parseDouble(costStr.trim());
+                                        double costPrice = PriceInput.parse(costStr);
 
                                         // Dialog for sale price
-                                        TextInputDialog saleDialog = new TextInputDialog(String.valueOf(costPrice * 1.5));
+                                        TextInputDialog saleDialog = new TextInputDialog(PriceInput.suggestedSalePrice(costPrice));
                                         saleDialog.setTitle("Precio de Venta");
                                         saleDialog.setHeaderText("Precio de Venta");
-                                        saleDialog.setContentText("Precio de venta:");
+                                        saleDialog.setContentText("Precio de venta:\n" + PriceInput.HINT);
                                         saleDialog.getDialogPane().setMinWidth(750);
                                         saleDialog.getDialogPane().setMinHeight(320);
                                         saleDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
@@ -925,7 +925,7 @@
 
                                         saleDialog.showAndWait().ifPresent(saleStr -> {
                                             try {
-                                                double salePrice = Double.parseDouble(saleStr.trim());
+                                                double salePrice = PriceInput.parse(saleStr);
 
                                                 // Dialog for initial stock
                                                 TextInputDialog stockDialog = new TextInputDialog("0");
@@ -974,12 +974,12 @@
                                                 });
 
                                             } catch (NumberFormatException e) {
-                                                showError("Error", "Precio de venta debe ser un número válido.");
+                                                showError("Error", "Ingresá un precio de venta válido, mayor o igual a cero. " + PriceInput.HINT);
                                             }
                                         });
 
                                     } catch (NumberFormatException e) {
-                                        showError("Error", "Precio de costo debe ser un número válido.");
+                                        showError("Error", "Ingresá un precio de costo válido, mayor o igual a cero. " + PriceInput.HINT);
                                     }
                                 });
                             }
@@ -1147,7 +1147,7 @@
                 TextInputDialog costDialog = new TextInputDialog();
                 costDialog.setTitle("Precio de Costo");
                 costDialog.setHeaderText("Nuevo Precio de Costo");
-                costDialog.setContentText("Nuevo precio de costo:");
+                costDialog.setContentText("Nuevo precio de costo:\n" + PriceInput.HINT);
                 costDialog.getDialogPane().setMinWidth(750);
                 costDialog.getDialogPane().setMinHeight(320);
                 costDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
@@ -1155,13 +1155,13 @@
 
                 costDialog.showAndWait().ifPresent(costStr -> {
                     try {
-                        double newCostPrice = Double.parseDouble(costStr.trim());
+                        double newCostPrice = PriceInput.parse(costStr);
 
                         // Dialog for new sale price
                         TextInputDialog saleDialog = new TextInputDialog();
                         saleDialog.setTitle("Precio de Venta");
                         saleDialog.setHeaderText("Nuevo Precio de Venta");
-                        saleDialog.setContentText("Nuevo precio de venta:");
+                        saleDialog.setContentText("Nuevo precio de venta:\n" + PriceInput.HINT);
                         saleDialog.getDialogPane().setMinWidth(750);
                         saleDialog.getDialogPane().setMinHeight(320);
                         saleDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
@@ -1169,7 +1169,7 @@
 
                         saleDialog.showAndWait().ifPresent(saleStr -> {
                             try {
-                                double newSalePrice = Double.parseDouble(saleStr.trim());
+                                double newSalePrice = PriceInput.parse(saleStr);
 
                                 // Create product object with ID
                                 Product product = new Product();
@@ -1182,14 +1182,14 @@
                                     productId.trim(), newCostPrice, newSalePrice));
                                 updateAllCharts();
                             } catch (NumberFormatException e) {
-                                showError("Error", "Precio de venta debe ser un número válido.");
+                                showError("Error", "Ingresá un precio de venta válido, mayor o igual a cero. " + PriceInput.HINT);
                             } catch (SQLException e) {
                                 showError("Error", "No se pudo actualizar el precio: " + e.getMessage());
                             }
                         });
 
                     } catch (NumberFormatException e) {
-                        showError("Error", "Precio de costo debe ser un número válido.");
+                        showError("Error", "Ingresá un precio de costo válido, mayor o igual a cero. " + PriceInput.HINT);
                     }
                 });
             }

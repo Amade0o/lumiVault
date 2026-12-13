@@ -81,6 +81,9 @@ public class UpdatePriceCommand implements Command {
      * Validates that prices are positive.
      */
     private void validatePrices() throws SQLException {
+        if (!Double.isFinite(newCostPrice) || !Double.isFinite(newSalePrice)) {
+            throw new SQLException("Los precios de costo y venta deben ser números finitos");
+        }
         if (newCostPrice < 0) {
             throw new SQLException("El precio de costo no puede ser negativo");
         }

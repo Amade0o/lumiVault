@@ -119,6 +119,9 @@ public class AddProductCommand extends CatalogCommand {
      * Throws SQLException for invalid data.
      */
     private void validateProduct() throws SQLException {
+        if (!Double.isFinite(productToAdd.getCostPrice()) || !Double.isFinite(productToAdd.getSalePrice())) {
+            throw new SQLException("Los precios de costo y venta deben ser números finitos");
+        }
         if (productToAdd.getCostPrice() < 0) {
             throw new SQLException("Cost price cannot be negative");
         }

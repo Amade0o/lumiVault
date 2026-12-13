@@ -112,8 +112,8 @@ public class ConsoleApp {
 
             String productId = getStringInput("Product ID (barcode): ");
             String name = getStringInput("Product name: ");
-            double costPrice = getDoubleInput("Cost price: ");
-            double salePrice = getDoubleInput("Sale price: ");
+            double costPrice = getDoubleInput("Cost price (e.g. 1250,50): ");
+            double salePrice = getDoubleInput("Sale price (e.g. 1250,50): ");
             int stock = getIntInput("Initial stock: ");
 
             // Show available categories
@@ -317,10 +317,9 @@ public class ConsoleApp {
         while (true) {
             try {
                 System.out.print(prompt);
-                double value = Double.parseDouble(scanner.nextLine().trim());
-                return value;
+                return PriceInput.parse(scanner.nextLine());
             } catch (NumberFormatException e) {
-                System.out.println("Please enter a valid number.");
+                System.out.println("Enter a non-negative price with up to two decimals and no thousands separators (e.g. 1250,50).");
             }
         }
     }

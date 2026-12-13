@@ -34,6 +34,24 @@ class CatalogTransactionTest {
     }
 
     @Test
+    void nonFinitePricesCannotChangeTheCatalogOrHistory() throws SQLException {
+        Controller controller = new Controller();
+        new AddCategoryCommand(category).execute();
+        new AddProductCommand(product).execute();
+        int previousHistory = productHistoryCount();
+        for (double invalid : new double[]{Double.NaN, Double.POSITIVE_INFINITY}) {
+            for (double[] prices : new double[][]{{invalid, 30}, {0, invalid}}) {
+                Product input = new Product("00099", "Prueba", prices[0], prices[1], 0, null);
+                assertThrows(SQLException.class, () -> controller.executeCommand(CommandType.ADD_PRODUCT, input));
+                assertThrows(SQLException.class, () -> controller.updatePrice(product, prices[0], prices[1]));
+            }
+        }
+        assertEquals(1, value("SELECT count(*) FROM producto"));
+        assertEquals(1, value("SELECT count(*) FROM producto WHERE precio_costo = 10 AND precio_venta = 25"));
+        assertEquals(previousHistory, productHistoryCount());
+    }
+
+    @Test
     void failedCategoryCreationLeavesNoCategoryOrId() throws SQLException {
         AddCategoryCommand add = new AddCategoryCommand(category);
         reject("INSERT ON movimiento");
