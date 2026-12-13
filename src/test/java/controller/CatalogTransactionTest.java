@@ -124,6 +124,25 @@ class CatalogTransactionTest {
     }
 
     @Test
+    void reusedBarcodeOnlyShowsTheNewProductsHistory() throws SQLException {
+        Controller controller = new Controller();
+        new AddCategoryCommand(category).execute();
+        new AddProductCommand(product).execute();
+        new RemoveProductCommand(product.getId()).execute();
+        var archived = controller.getAllMovements().stream()
+            .filter(m -> m.getDescription().endsWith("[Código original: 00123]"))
+            .toList();
+        assertEquals(2, archived.size());
+        assertTrue(archived.stream().allMatch(m -> m.getProduct() == null));
+
+        Product replacement = new Product("00123", "Otro producto", 0, 30, 0, category);
+        new AddProductCommand(replacement).execute();
+        var currentHistory = controller.getMovementsForProduct("00123");
+        assertEquals(1, currentHistory.size());
+        assertEquals("Otro producto", currentHistory.get(0).getProduct().getName());
+    }
+
+    @Test
     void failedCategoryDeletionPreservesLinks() throws SQLException {
         new AddCategoryCommand(category).execute();
         new AddProductCommand(product).execute();

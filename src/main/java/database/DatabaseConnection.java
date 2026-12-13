@@ -53,11 +53,17 @@ public class DatabaseConnection {
             String databasePath = buildDatabasePath();
             String connectionUrl = "jdbc:sqlite:" + databasePath;
             
-            connection = DriverManager.getConnection(connectionUrl);
+            Connection opened = DriverManager.getConnection(connectionUrl);
+            try {
+                createAutomaticBackup(databasePath);
+                createTablesIfNotExist(opened);
+                ProductHistory.detachMissingProducts(opened);
+                connection = opened;
+            } catch (SQLException | RuntimeException failure) {
+                opened.close();
+                throw failure;
+            }
             System.out.println("✓ Connected to SQLite: " + databasePath);
-            
-            createAutomaticBackup(databasePath);
-            createTablesIfNotExist(connection);
         }
         return connection;
     }
@@ -87,8 +93,6 @@ public class DatabaseConnection {
         }
         
         try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA foreign_keys = OFF");
-            
             statement.execute("DELETE FROM movimiento");
             statement.execute("DELETE FROM producto");
             statement.execute("DELETE FROM categoria");
@@ -96,8 +100,6 @@ public class DatabaseConnection {
             statement.execute("DELETE FROM sqlite_sequence WHERE name='categoria'");
             statement.execute("DELETE FROM sqlite_sequence WHERE name='producto'");
             statement.execute("DELETE FROM sqlite_sequence WHERE name='movimiento'");
-            
-            statement.execute("PRAGMA foreign_keys = ON");
             
             System.out.println("✓ All tables cleared for testing");
         }
@@ -154,6 +156,7 @@ public class DatabaseConnection {
             """;
         
         try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
             statement.execute(createCategoryTableSql);
             statement.execute(createProductTableSql);
             statement.execute(createMovementTableSql);

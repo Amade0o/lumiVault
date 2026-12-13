@@ -1,5 +1,7 @@
 package model.command;
 
+import database.ProductHistory;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -18,12 +20,11 @@ public class RemoveProductCommand extends CatalogCommand {
     
     @Override
     protected void write(Connection connection) throws SQLException {
-        String deleteMovementsSql = "DELETE FROM movimiento WHERE id_producto = ?";
-        try (PreparedStatement statement = connection.prepareStatement(deleteMovementsSql)) {
-            statement.setString(1, productId);
-            statement.executeUpdate();
-        }
-        
+        ProductHistory.detachProduct(connection, productId);
+        deleteProduct(connection);
+    }
+
+    private void deleteProduct(Connection connection) throws SQLException {
         String deleteProductSql = "DELETE FROM producto WHERE id_producto = ?";
         
         try (PreparedStatement statement = connection.prepareStatement(deleteProductSql)) {
