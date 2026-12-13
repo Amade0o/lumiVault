@@ -170,7 +170,7 @@ public class ConsoleApp {
             }
 
             for (Product product : products) {
-                System.out.printf("ID: %d | %s | Stock: %d | Price: $%.2f | Category: %s%n",
+                System.out.printf("ID: %s | %s | Stock: %d | Price: $%.2f | Category: %s%n",
                     product.getId(),
                     product.getName(),
                     product.getStockQuantity(),
