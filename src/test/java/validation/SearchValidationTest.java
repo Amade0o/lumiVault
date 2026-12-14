@@ -2,6 +2,8 @@ package validation;
 
 import controller.Controller;
 import model.Product;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
@@ -29,5 +31,25 @@ class SearchValidationTest {
     @ValueSource(strings = {"desconocido", ".*", "%"})
     void unknownOrLiteralSpecialCharactersReturnNoMatches(String input) {
         assertThat(controller.searchProducts(catalog, input)).isEmpty();
+    }
+
+    @Test
+    void findsNamesWithEnieWhenTheSearchKeepsTheAccent() {
+        Product corrugated = new Product("0003", "Caño corrugado genrod 22", 0, 3500, 0, null);
+        Product bender = new Product("0004", "Dobladora de caño", 0, 11000, 0, null);
+        List<Product> pipes = List.of(corrugated, bender);
+
+        assertThat(controller.searchProducts(pipes, "caño")).containsExactlyInAnyOrder(corrugated, bender);
+        assertThat(controller.searchProducts(pipes, "CAÑO")).containsExactlyInAnyOrder(corrugated, bender);
+        assertThat(controller.searchProducts(pipes, " caño corr ")).containsExactly(corrugated);
+    }
+
+    @Disabled("Pendiente: normalizar acentos. Hoy 'cano' no encuentra 'caño'.")
+    @Test
+    void findsNamesWithoutTypingTheAccent() {
+        Product corrugated = new Product("0003", "Caño corrugado genrod 22", 0, 3500, 0, null);
+        List<Product> pipes = List.of(corrugated);
+
+        assertThat(controller.searchProducts(pipes, "cano")).containsExactly(corrugated);
     }
 }

@@ -28,7 +28,7 @@ public class TestDatabaseConnection {
     /**
      * Creates the necessary tables for testing.
      */
-    private static void createTables(Connection connection) throws SQLException {
+    static void createTables(Connection connection) throws SQLException {
         try (Statement stmt = connection.createStatement()) {
             // Create categoria table
             stmt.execute("""
