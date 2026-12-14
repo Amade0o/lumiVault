@@ -229,7 +229,7 @@ class EndToEndIntegrationTest {
         assertThat(retrievedProduct.getCategory().getId()).isEqualTo(categoryId);
         assertThat(movements.get(0).getProduct().getId()).isEqualTo(productId);
 
-        // Remove product and verify movements are cleaned up
+        // Remove product and verify its movements are detached from the active barcode
         controller.executeCommand(CommandType.REMOVE_PRODUCT, productId);
         movements = controller.getMovementsForProduct(productId);
         assertThat(movements).isEmpty();

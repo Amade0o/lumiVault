@@ -103,6 +103,7 @@ def cucumberTest = tasks.register('cucumberTest', Test) {
 }
 
 tasks.named('test') {
+    systemProperty 'lumivault.testClasspath', sourceSets.test.runtimeClasspath.asPath
     useJUnitPlatform()
     dependsOn cucumberTest
 }

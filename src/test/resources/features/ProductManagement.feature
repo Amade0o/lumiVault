@@ -28,3 +28,12 @@ Feature: Product management
   Scenario: Keep an item whose sale price is zero
     Given I add product "Price pending" with barcode "00123", sale price 0.00, and stock 1
     Then barcode "00123" should identify "Price pending" with sale price 0.00 and stock 1
+
+  Scenario: Consult consecutive barcodes after a price correction
+    Given I add product "Warm lamp" with barcode "000123", sale price 0.00, and stock 0
+    And I add product "Cool lamp" with barcode "123", sale price 800.00, and stock 0
+    When I set the sale price of barcode "000123" to 1299.95
+    Then barcode "000123" should identify "Warm lamp" with sale price 1299.95 and stock 0
+    And barcode "123" should identify "Cool lamp" with sale price 800.00 and stock 0
+    And barcode "0123" should be absent from the catalog
+    And barcode "000123" should identify "Warm lamp" with sale price 1299.95 and stock 0

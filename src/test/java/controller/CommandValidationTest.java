@@ -186,24 +186,6 @@ class CommandValidationTest implements InventoryTestDatabase {
     }
 
     @Test
-    @DisplayName("Should accept category with empty description")
-    void shouldAcceptCategoryWithEmptyDescription() throws SQLException {
-        Category category = new Category(0, "Valid Category");
-        
-        assertThatCode(() -> controller.executeCommand(CommandType.ADD_CATEGORY, category))
-            .doesNotThrowAnyException();
-    }
-
-    @Test
-    @DisplayName("Should accept category with null description")
-    void shouldAcceptCategoryWithNullDescription() throws SQLException {
-        Category category = new Category(0, "Valid Category");
-        
-        assertThatCode(() -> controller.executeCommand(CommandType.ADD_CATEGORY, category))
-            .doesNotThrowAnyException();
-    }
-
-    @Test
     @DisplayName("Should accept category with very long name")
     void shouldAcceptCategoryWithLongName() throws SQLException {
         String longName = "A".repeat(255); // Maximum reasonable length
@@ -270,8 +252,8 @@ class CommandValidationTest implements InventoryTestDatabase {
     }
 
     @Test
-    @DisplayName("Should remove product with stock and create exit movement")
-    void shouldRemoveProductWithStockAndCreateExitMovement() throws SQLException {
+    @DisplayName("Should remove product with stock")
+    void shouldRemoveProductWithStock() throws SQLException {
         Product product = ProductFactory.createProduct("Test", 10.0, 15.0, 10, null);
         product.setId("STOCK123");
         controller.executeCommand(CommandType.ADD_PRODUCT, product);

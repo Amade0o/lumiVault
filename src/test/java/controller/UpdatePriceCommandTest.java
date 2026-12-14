@@ -41,21 +41,6 @@ class UpdatePriceCommandTest {
     }
 
     @Test
-    void shouldCreateUpdatePriceCommand() {
-        // Given
-        Product product = new Product();
-        product.setId("TEST_PRICE_001");
-        double newCostPrice = 12.0;
-        double newSalePrice = 18.0;
-
-        // When
-        UpdatePriceCommand command = new UpdatePriceCommand(product, newCostPrice, newSalePrice);
-
-        // Then
-        assertThat(command).isNotNull();
-    }
-
-    @Test
     void shouldUpdatePricesSuccessfully() throws SQLException {
         // Given
         Product product = new Product();

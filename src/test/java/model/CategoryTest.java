@@ -73,30 +73,9 @@ class CategoryTest {
     }
 
     @Test
-    void shouldAllowNullDescription() {
-        // Given
-        Category category = new Category();
-
-        // When
-
-        // Then
-    }
-
-    @Test
-    void shouldAllowEmptyDescription() {
-        // Given
-        Category category = new Category();
-
-        // When
-
-        // Then
-    }
-
-    @Test
     void shouldHandleLongNames() {
         // Given
         String longName = "A".repeat(1000);
-        String longDescription = "B".repeat(2000);
 
         // When
         Category category = new Category(1, longName);

@@ -151,22 +151,6 @@ class PerformanceAndStressTest {
     }
 
     @Test
-    void shouldHandleCategoriesWithVeryLongDescriptions() throws SQLException {
-        // Given
-        String longDescription = "B".repeat(5000);
-
-        // When
-        Category category = new Category(0, "Long Description Category");
-        controller.executeCommand(CommandType.ADD_CATEGORY, category);
-        int categoryId = category.getId();
-
-        // Then
-        List<Category> categories = controller.getAllCategories();
-        assertThat(categories).hasSize(1);
-        assertThat(categories.get(0).getId()).isEqualTo(categoryId);
-    }
-
-    @Test
     void shouldHandleRapidSuccessionOfOperations() throws SQLException {
         // Given
         int iterations = 100;

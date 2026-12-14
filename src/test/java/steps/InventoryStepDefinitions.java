@@ -113,7 +113,7 @@ public class InventoryStepDefinitions {
 
     @Then("barcode {string} should be absent from the catalog")
     public void verifyAbsentProduct(String barcode) throws SQLException {
-        assertThat(controller.getAllProducts()).extracting(Product::getId).doesNotContain(barcode);
+        assertThat(controller.findProductById(barcode)).isEmpty();
     }
 
     @Then("the category list should contain only {string}")
@@ -171,12 +171,8 @@ public class InventoryStepDefinitions {
     }
 
     private Product productWithBarcode(String barcode) throws SQLException {
-        for (Product product : controller.getAllProducts()) {
-            if (barcode.equals(product.getId())) {
-                return product;
-            }
-        }
-        throw new AssertionError("Product not found: " + barcode);
+        return controller.findProductById(barcode)
+            .orElseThrow(() -> new AssertionError("Product not found: " + barcode));
     }
 
     private Category categoryNamed(String name) throws SQLException {

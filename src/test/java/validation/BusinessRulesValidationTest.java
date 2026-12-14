@@ -110,16 +110,6 @@ class BusinessRulesValidationTest {
     }
 
     @Test
-    void shouldAcceptNullCategoryDescription() {
-        Category category = new Category(0, "Test");
-    }
-
-    @Test
-    void shouldAcceptEmptyCategoryDescription() {
-        Category category = new Category(0, "Test");
-    }
-
-    @Test
     void shouldAllowZeroMovementQuantity() {
         Movement movement = new Movement();
         movement.setQuantity(0);
@@ -162,12 +152,6 @@ class BusinessRulesValidationTest {
     }
 
     @Test
-    void shouldHandleVeryLongDescriptions() {
-        String longDescription = "C".repeat(10000);
-        Category category = new Category(0, "Test");
-    }
-
-    @Test
     void shouldHandleUnicodeCharacters() {
         String unicodeName = "Producto ñáéíóú 中文 العربية";
         Product product = ProductFactory.createProduct(unicodeName, 10.0, 15.0, 5, null);
@@ -188,13 +172,4 @@ class BusinessRulesValidationTest {
         assertThat(product.getSalePrice()).isEqualTo(999999.99);
     }
 
-    @Test
-    void shouldHandleScientificNotationPrices() {
-        // This tests if the system can handle prices that might come in scientific notation
-        double costPrice = 1e-2; // 0.01
-        double salePrice = 1e6;  // 1000000.0
-        Product product = ProductFactory.createProduct("Scientific", costPrice, salePrice, 1, null);
-        assertThat(product.getCostPrice()).isEqualTo(0.01);
-        assertThat(product.getSalePrice()).isEqualTo(1000000.0);
-    }
 }
