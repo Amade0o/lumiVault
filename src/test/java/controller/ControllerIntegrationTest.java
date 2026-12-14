@@ -49,6 +49,23 @@ class ControllerIntegrationTest {
     }
 
     @Test
+    void shouldFindTheExactBarcodeIncludingLeadingZeros() throws SQLException {
+        Category category = new Category(0, "Iluminación");
+        controller.executeCommand(CommandType.ADD_CATEGORY, category);
+        Product lamp = new Product("00123", "Lámpara", 0, 1250.50, 0, category);
+        Product bulb = new Product("123", "Bombita", 0, 650, 0, null);
+        controller.executeCommand(CommandType.ADD_PRODUCT, lamp);
+        controller.executeCommand(CommandType.ADD_PRODUCT, bulb);
+
+        Product found = controller.findProductById("00123").orElseThrow();
+        assertThat(found.getName()).isEqualTo("Lámpara");
+        assertThat(found.getSalePrice()).isEqualTo(1250.50);
+        assertThat(found.getCategory().getName()).isEqualTo("Iluminación");
+        assertThat(controller.findProductById("123").orElseThrow().getName()).isEqualTo("Bombita");
+        assertThat(controller.findProductById("0123")).isEmpty();
+    }
+
+    @Test
     void shouldAddAndRetrieveProduct() throws SQLException {
         // Given
         Category category = new Category(0, "Test Category");

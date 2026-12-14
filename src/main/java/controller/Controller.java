@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Main controller that coordinates commands and business logic.
@@ -67,6 +68,14 @@ public class Controller {
 
     // ==================== QUERY METHODS ====================
     
+    private static final String SELECT_PRODUCTS_SQL = """
+        SELECT p.id_producto, p.nombre, p.precio_costo, p.precio_venta,
+               p.cantidad_stock, p.id_categoria,
+               c.nombre AS categoria_nombre
+        FROM producto p
+        LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
+        """;
+
     /**
      * Gets all products from the inventory.
      * 
@@ -74,42 +83,48 @@ public class Controller {
      * @throws SQLException if a database error occurs
      */
     public List<Product> getAllProducts() throws SQLException {
-        String selectAllProductsSql = """
-            SELECT p.id_producto, p.nombre, p.precio_costo, p.precio_venta, 
-                   p.cantidad_stock, p.id_categoria,
-                   c.nombre AS categoria_nombre
-            FROM producto p
-            LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
-            """;
-        
         List<Product> products = new ArrayList<>();
         Connection connection = DatabaseConnection.getInstance().getConnection();
         
-        try (PreparedStatement statement = connection.prepareStatement(selectAllProductsSql);
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_PRODUCTS_SQL);
              ResultSet resultSet = statement.executeQuery()) {
             
             while (resultSet.next()) {
-                Product product = new Product();
-                product.setId(resultSet.getString("id_producto"));
-                product.setName(resultSet.getString("nombre"));
-                product.setCostPrice(resultSet.getDouble("precio_costo"));
-                product.setSalePrice(resultSet.getDouble("precio_venta"));
-                product.setStockQuantity(resultSet.getInt("cantidad_stock"));
-                
-                int categoryId = resultSet.getInt("id_categoria");
-                if (!resultSet.wasNull()) {
-                    Category category = new Category();
-                    category.setId(categoryId);
-                    category.setName(resultSet.getString("categoria_nombre"));
-                    product.setCategory(category);
-                }
-                
-                products.add(product);
+                products.add(readProduct(resultSet));
             }
         }
         return products;
     }
     
+    public Optional<Product> findProductById(String id) throws SQLException {
+        String sql = SELECT_PRODUCTS_SQL + "WHERE p.id_producto = ?";
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.of(readProduct(resultSet)) : Optional.empty();
+            }
+        }
+    }
+
+    private Product readProduct(ResultSet resultSet) throws SQLException {
+        Product product = new Product();
+        product.setId(resultSet.getString("id_producto"));
+        product.setName(resultSet.getString("nombre"));
+        product.setCostPrice(resultSet.getDouble("precio_costo"));
+        product.setSalePrice(resultSet.getDouble("precio_venta"));
+        product.setStockQuantity(resultSet.getInt("cantidad_stock"));
+
+        int categoryId = resultSet.getInt("id_categoria");
+        if (!resultSet.wasNull()) {
+            Category category = new Category();
+            category.setId(categoryId);
+            category.setName(resultSet.getString("categoria_nombre"));
+            product.setCategory(category);
+        }
+        return product;
+    }
+
     public List<Product> searchProducts(List<Product> allProducts, String searchTerm) {
         String searchText = searchTerm.toLowerCase().trim();
         if (searchText.isEmpty()) {

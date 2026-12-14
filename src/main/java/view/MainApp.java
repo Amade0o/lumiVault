@@ -795,16 +795,10 @@
             if (idStr != null && !idStr.trim().isEmpty()) {
                 try {
                     String id = idStr.trim();
-                    List<Product> allProducts = controller.getAllProducts();
-                    List<Product> results = allProducts.stream()
-                        .filter(p -> p.getId().equals(id))
-                        .toList();
-
-                    if (results.isEmpty()) {
+                    Product product = controller.findProductById(id).orElse(null);
+                    if (product == null) {
                         showInfo("Búsqueda", "🔍 No se encontró ningún producto con ID: " + id);
                     } else {
-                        // Show simple result with name and price only
-                        Product product = results.get(0);
                         Alert resultAlert = new Alert(Alert.AlertType.INFORMATION);
                         resultAlert.setTitle("Producto Encontrado");
                         resultAlert.setHeaderText("✓ Producto: " + product.getName());

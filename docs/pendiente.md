@@ -64,7 +64,8 @@ El responsable del proyecto es estudiante avanzado de Computación en la UNRC. Q
   - [x] Leer ambos precios anteriores y comprobar la existencia del producto en una sola consulta dentro de la transacción.
   - [x] **Corregir el alta por consola con categoría.** La consola usa la categoría existente del ID elegido. En una copia del catálogo de Marcelo se comprobó que el alta conserva su código, precio y categoría, que el ID 0 permite guardarla sin categoría y que un ID desconocido se rechaza.
 - [ ] **Optimizar donde afecte al comercio.** Comprobar cuánto tarda en aparecer el precio después de un escaneo y si hay demoras al buscar, cargar o actualizar productos. Priorizar las esperas que se noten en el mostrador.
-  - [ ] **Consultar por código usando el índice que ya existe.** JavaFX trae todos los productos con su categoría y filtra en memoria en el hilo de la interfaz por cada consulta. El plan de SQLite confirmó que una búsqueda por igualdad usa el índice de la clave primaria. Probar una consulta parametrizada por ID, medir el tiempo en el equipo del local y revisar la recarga completa del resumen después de cada cambio. El recorrido completo está comprobado; la demora perceptible en mostrador queda por medir.
+  - [x] **Consultar por código usando el índice que ya existe.** La búsqueda del mostrador consulta SQLite por código exacto. Se verificó el uso del índice y se cotejaron los 160 productos de la copia de Marcelo, incluidos los códigos con ceros iniciales.
+  - [ ] Medir la respuesta del lector hasta que aparezca el precio en el equipo del local. Revisar si la recarga del resumen después de guardar causa demoras perceptibles.
 
 ## Mostrador e interfaz
 
