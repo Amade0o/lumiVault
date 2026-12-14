@@ -116,20 +116,20 @@ public class ConsoleApp {
             double salePrice = getDoubleInput("Sale price (e.g. 1250,50): ");
             int stock = getIntInput("Initial stock: ");
 
-            // Show available categories
             List<Category> categories = controller.getAllCategories();
-            if (categories.isEmpty()) {
-                System.out.println("No categories available. Please add a category first.");
-                return;
-            }
-
             System.out.println("Available categories:");
-            for (Category cat : categories) {
-                System.out.println(cat.getId() + ". " + cat.getName());
+            for (Category category : categories) {
+                System.out.println(category.getId() + ". " + category.getName());
             }
 
             int categoryId = getIntInput("Category ID (0 for no category): ");
-            Category category = categoryId > 0 ? new Category(categoryId, "") : null;
+            Category category = null;
+            if (categoryId != 0) {
+                category = categories.stream()
+                    .filter(candidate -> candidate.getId() == categoryId)
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown category ID: " + categoryId));
+            }
 
             Product product = ProductFactory.createProduct(name, costPrice, salePrice, stock, category);
             product.setId(productId); // Set the barcode ID
