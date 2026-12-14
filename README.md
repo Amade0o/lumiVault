@@ -52,7 +52,7 @@ Ejecutar la aplicación en modo desarrollo:
 ./gradlew run
 ```
 
-La base de datos se crea automáticamente en `data/lumivault.db` dentro del directorio de trabajo.
+Gradle abre la copia persistente en `data/lumivault.db` del proyecto. El ejecutable de Windows abre `%LOCALAPPDATA%\LumiVault\data\lumivault.db` de la cuenta del mostrador. Sus respaldos quedan en `backups` junto a la base.
 
 Ejecutar los tests:
 
@@ -62,23 +62,22 @@ Ejecutar los tests:
 
 ## Distribución para Windows
 
-El proyecto genera un paquete portable que incluye su propio JRE, por lo que el usuario final no necesita tener Java instalado.
+Desde Bash en la raíz del repositorio:
 
-| Script                 | Descripción |
-|------------------------|-------------|
-| `build-windows.sh`     | Genera y verifica `dist/LumiVault-Windows.zip`. |
-| `rebuild-quick.sh`     | Recompila y actualiza `dist/LumiVault-Windows.zip` usando el JRE en caché. |
-| `rebuild-version.sh`   | Igual que el anterior, pero genera un ZIP con número de versión. |
+| Qué querés hacer | Comando | ZIP que genera |
+|---|---|---|
+| Probar el paquete localmente | `./build-windows.sh` | `dist/LumiVault-Windows.zip` |
+| Preparar una entrega, por ejemplo la 2.0 | `./build-windows.sh 2.0` | `dist/LumiVault-v2.0-Windows.zip` |
 
-Los tres scripts arman el ZIP en una carpeta temporal. La primera ejecución descarga el JRE en `dist/jre-cache/` y cada compilación verifica su SHA-256. El ZIP incluye una carpeta `data/` vacía.
+Antes de entregar, corré `./gradlew test`. El script compila el programa, incluye el Java para Windows y verifica el ZIP. La primera ejecución descarga Java y las siguientes reutilizan la copia verificada. El ZIP contiene una carpeta `data/` vacía y las [instrucciones para el mostrador](docs/INSTRUCCIONES-WINDOWS.txt) como `README.txt`. El número de versión se usa para el paquete; los tags de Git se crean por separado.
 
-El usuario final solo tiene que descomprimir el ZIP y abrir `LumiVault.exe`.
+Para un negocio nuevo que quiere empezar vacío, desde la carpeta del ZIP ejecutar una vez en cmd `jre\bin\java.exe -jar lib\lumiVault.jar --crear-catalogo`. Este comando rechaza un destino existente. Para actualizar el negocio de Marcelo, seguir los pasos siguientes.
 
 ## Actualizar el local de Marcelo
 
-1. Con v1 cerrada, identificar la carpeta `data` que realmente usaba Marcelo. Guardar una copia completa de esa carpeta y conservar la instalación anterior. Si Marcelo siguió cargando productos, tomar los datos actuales del local.
-2. Descomprimir la nueva versión en una carpeta nueva con permiso de escritura. Antes del primer inicio, copiar allí la carpeta `data` respaldada. Debe quedar `data/lumivault.db` directamente dentro de la nueva instalación.
-3. Abrir el programa desde la carpeta nueva. La aplicación actual resuelve la ruta desde su directorio de trabajo. Si aparece un catálogo vacío, cerrar y comprobar la ruta antes de cargar o cambiar productos.
+1. Desde la cuenta de Windows que comparten Marcelo y su padre, identificar la carpeta `data` que usaba v1. Confirmar un código y un precio recientes. Cerrar v1 y respaldar la carpeta completa, incluidos los archivos auxiliares de SQLite. Conservar la instalación anterior.
+2. **Antes de abrir v2**, presionar **Win + R**, escribir `%LOCALAPPDATA%` y presionar Enter. En la ventana que se abre, crear a mano la carpeta `LumiVault` si todavía no existe. Copiar dentro la carpeta `data` respaldada. Verificar que exista `%LOCALAPPDATA%\LumiVault\data\lumivault.db`. Si ya hay un catálogo de v2 en ese destino, verificar cuál es el vigente y respaldar ambos antes de reemplazar nada.
+3. Descomprimir el ZIP y abrir `LumiVault.exe` desde el acceso directo con la cuenta habitual. Verificar la ruta visible al pie del panel principal. Probar un cambio de precio, cerrar y volver a abrir como usuario común para comprobar que persiste.
 4. Contar los productos de la base vigente y verificar ese mismo total en la versión nueva, aunque ya supere los 160. Comparar los códigos y precios con la copia de origen, incluidas las altas recientes y los códigos con ceros iniciales. Conservar el respaldo previo a cualquier migración. La base de depuración se reserva para pruebas.
 
 ## Estructura del proyecto

@@ -21,6 +21,8 @@ El nombre «ULTIMA» identifica la entrega que recibimos. El catálogo más reci
 
 Marcelo armó su catálogo con la versión que recibió. Su base original, en `../ULTIMA BASE DE DATOS/data/lumivault.db` desde la raíz del repositorio, es la referencia para interpretar los datos existentes. Para depurar, `./gradlew run` abre una copia persistente en `data/lumivault.db`. Esa copia puede acumular cambios de prueba. Cuando haga falta reproducir el estado exacto de la entrega de datos, usar una copia nueva en una ubicación separada. Mantener el original y los datos comerciales fuera de los commits.
 
+Marcelo y su padre usan la misma cuenta de Windows. El catálogo de v2 y sus respaldos quedan en `%LOCALAPPDATA%\LumiVault\data` de esa cuenta.
+
 La [lista de trabajo](pendiente.md) reúne los pedidos del negocio, las propuestas de diseño y las tareas técnicas, con su orden y estado.
 
 Seguir las instrucciones de [AGENTS.md](../AGENTS.md). El próximo trabajo de código empieza cuando lo indique el responsable del proyecto. Los commits quedan a su cargo.

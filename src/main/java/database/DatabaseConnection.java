@@ -3,6 +3,7 @@ package database;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -13,12 +14,11 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Singleton class for managing SQLite database connection.
- * The .db file is created automatically if it doesn't exist.
+ * The installed application opens the catalog of the current user.
  */
 public class DatabaseConnection {
     
-    private static final String DATABASE_FILE_NAME = "lumivault.db";
-    private static final String DATA_FOLDER_NAME = "data";
+    private Path activeDatabase;
     private static final String BACKUPS_FOLDER_NAME = "backups";
     private static final int MAX_BACKUPS = 20;
     
@@ -42,7 +42,7 @@ public class DatabaseConnection {
     
     /**
      * Gets the database connection.
-     * Creates the database and tables if they don't exist.
+     * Gradle uses a separate development catalog.
      */
     public Connection getConnection() throws SQLException {
         if (testConnection != null && !testConnection.isClosed()) {
@@ -50,18 +50,40 @@ public class DatabaseConnection {
         }
         
         if (connection == null || connection.isClosed()) {
-            String databasePath = buildDatabasePath();
-            String connectionUrl = "jdbc:sqlite:" + databasePath;
-            
+            boolean development = System.getProperty("lumivault.dataDir") != null;
+            Path databasePath;
+            try {
+                databasePath = CatalogLocation.database();
+                if (development) {
+                    Files.createDirectories(databasePath.getParent());
+                } else if (!Files.isRegularFile(databasePath) || Files.size(databasePath) == 0) {
+                    throw new IOException("Falta un catálogo válido en " + databasePath
+                        + ". Cerrá v1 y copiá el catálogo vigente antes de abrir v2.");
+                }
+                if (!Files.isWritable(databasePath.getParent()) ||
+                        (Files.exists(databasePath) && !Files.isWritable(databasePath))) {
+                    throw new IOException("Se necesita permiso de escritura en " + databasePath);
+                }
+            } catch (IOException e) {
+                throw new SQLException(e.getMessage(), e);
+            }
+            String mode = development ? "rwc" : "rw";
+            String connectionUrl = "jdbc:sqlite:" + databasePath.toUri().toASCIIString() + "?mode=" + mode;
             Connection opened = DriverManager.getConnection(connectionUrl);
             try {
-                createAutomaticBackup(databasePath);
+                if (!development) {
+                    try (Statement statement = opened.createStatement()) {
+                        statement.executeQuery("SELECT id_producto FROM producto LIMIT 0").close();
+                    }
+                }
+                createAutomaticBackup(databasePath.toFile());
                 createTablesIfNotExist(opened);
                 ProductHistory.detachMissingProducts(opened);
+                activeDatabase = databasePath;
                 connection = opened;
             } catch (SQLException | RuntimeException failure) {
                 opened.close();
-                throw failure;
+                throw new SQLException("No se pudo abrir el catálogo en " + databasePath, failure);
             }
             System.out.println("✓ Connected to SQLite: " + databasePath);
         }
@@ -105,21 +127,20 @@ public class DatabaseConnection {
         }
     }
     
-    /**
-     * Builds the database file path in a portable way.
-     * Uses relative path from the application directory.
-     */
-    private String buildDatabasePath() {
-        String applicationDirectory = System.getProperty("user.dir");
-        
-        File dataDirectory = new File(applicationDirectory, DATA_FOLDER_NAME);
-        if (!dataDirectory.exists()) {
-            dataDirectory.mkdirs();
-        }
-        
-        return dataDirectory.getPath() + File.separator + DATABASE_FILE_NAME;
+    public Path getActiveDatabase() {
+        return activeDatabase;
     }
-    
+
+    /** Explicit first-time setup for a new business. Never replaces an existing database. */
+    public void createEmptyCatalog() throws IOException, SQLException {
+        Path path = CatalogLocation.database();
+        Files.createDirectories(path.getParent());
+        Files.createFile(path);
+        try (Connection empty = DriverManager.getConnection("jdbc:sqlite:" + path.toUri().toASCIIString() + "?mode=rw")) {
+            createTablesIfNotExist(empty);
+        }
+    }
+
     /**
      * Creates all required tables if they don't exist.
      */
@@ -183,8 +204,7 @@ public class DatabaseConnection {
      * Creates an automatic backup of the database with timestamp.
      * Backups are stored in data/backups/ folder.
      */
-    private void createAutomaticBackup(String databasePath) {
-        File dbFile = new File(databasePath);
+    private void createAutomaticBackup(File dbFile) {
         
         // Solo hacer backup si el archivo existe y tiene contenido
         if (!dbFile.exists() || dbFile.length() == 0) {
@@ -192,8 +212,7 @@ public class DatabaseConnection {
         }
         
         try {
-            String applicationDirectory = System.getProperty("user.dir");
-            File backupsDirectory = new File(applicationDirectory, DATA_FOLDER_NAME + File.separator + BACKUPS_FOLDER_NAME);
+            File backupsDirectory = new File(dbFile.getParentFile(), BACKUPS_FOLDER_NAME);
             
             if (!backupsDirectory.exists()) {
                 backupsDirectory.mkdirs();

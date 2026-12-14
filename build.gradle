@@ -16,6 +16,10 @@ application {
     mainClass = 'view.Main'
 }
 
+tasks.named('run') {
+    systemProperty 'lumivault.dataDir', file('data').absolutePath
+}
+
 repositories {
     mavenCentral()
 }

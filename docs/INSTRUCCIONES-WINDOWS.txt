@@ -1,0 +1,22 @@
+LumiVault para Windows
+
+Actualizar la PC de Marcelo
+
+1. Identificá el catálogo vigente en v1. Cerrá v1 y guardá una copia de toda
+   su carpeta data. Conservá también la instalación anterior.
+2. Antes de abrir v2, presioná Win + R desde la cuenta habitual del mostrador.
+   Escribí %LOCALAPPDATA% y presioná Enter. En la ventana que se abre, creá
+   a mano la carpeta LumiVault si todavía no existe. Copiá dentro la carpeta
+   data respaldada. Verificá que el archivo quede en
+   %LOCALAPPDATA%\LumiVault\data\lumivault.db. Si ya existe un catálogo allí,
+   respaldá ambos y verificá cuál está vigente antes de reemplazarlo.
+3. Extraé el ZIP completo y abrí LumiVault.exe sin elevar permisos. Podés crear
+   un acceso directo a ese ejecutable. Dejá jre y lib junto al ejecutable.
+4. Comprobá la ruta al pie del panel, el total de productos y sus precios.
+   Los respaldos automáticos quedan en la carpeta backups junto al catálogo.
+
+Solo para un negocio nuevo que empieza con un catálogo vacío
+
+Desde cmd, en la carpeta del ejecutable, corré una vez:
+jre\bin\java.exe -jar lib\lumiVault.jar --crear-catalogo
+Después abrí LumiVault.exe.

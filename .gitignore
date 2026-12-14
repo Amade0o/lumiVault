@@ -1,3 +1,6 @@
+# Informes de pruebas antiguos
+/target/cucumber-reports/
+
 # Gradle
 .gradle/
 build/

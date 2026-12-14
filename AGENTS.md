@@ -14,7 +14,7 @@ La integración se hace localmente, sin pull requests. Una vez verificado y comi
 
 Preservar intacta la copia recibida. Probar siempre sobre duplicados. Al actualizar el local, usar el catálogo vigente de Marcelo, incluidos los productos que haya cargado desde que nos dio la copia. Seguir el procedimiento de [actualización](README.md#actualizar-el-local-de-marcelo) y comprobar los códigos y precios antes de dar la entrega por terminada.
 
-Cuando se hable de instalar la v2 en la PC de Marcelo, recordar explícitamente el paso manual **antes de abrirla**: respaldar el catálogo vigente con v1 cerrada, copiarlo a la nueva instalación y verificarlo con el ejecutable final. Tomar como referencia el total de productos de ese día.
+Cuando se hable de instalar la v2 en la PC de Marcelo, recordar explícitamente el paso manual **antes de abrirla**: respaldar el catálogo vigente con v1 cerrada, crear a mano la carpeta de destino si falta y copiar la carpeta `data` a `%LOCALAPPDATA%\LumiVault` de la cuenta del mostrador y verificarlo con el ejecutable final. Tomar como referencia el total de productos de ese día.
 
 ## Cómo trabajar en cada tarea
 

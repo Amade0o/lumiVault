@@ -189,7 +189,8 @@
             VBox activitySection = createActivitySection();
             
             dashboard.getChildren().addAll(statsSection, primaryActionsTitle, primaryCardGrid, 
-                                        secondaryActionsTitle, secondaryCardGrid, activitySection);
+                                        secondaryActionsTitle, secondaryCardGrid, activitySection,
+                                        new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase()));
             return dashboard;
         }
         
