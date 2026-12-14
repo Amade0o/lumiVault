@@ -4,9 +4,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 public class DatabaseConnection {
     
     private Path activeDatabase;
+    private String backupWarning;
     private static final String BACKUPS_FOLDER_NAME = "backups";
     private static final int MAX_BACKUPS = 20;
     
@@ -76,7 +78,7 @@ public class DatabaseConnection {
                         statement.executeQuery("SELECT id_producto FROM producto LIMIT 0").close();
                     }
                 }
-                createAutomaticBackup(databasePath.toFile());
+                createAutomaticBackup(opened, databasePath);
                 createTablesIfNotExist(opened);
                 ProductHistory.detachMissingProducts(opened);
                 activeDatabase = databasePath;
@@ -200,40 +202,52 @@ public class DatabaseConnection {
         testConnection = null;
     }
     
-    /**
-     * Creates an automatic backup of the database with timestamp.
-     * Backups are stored in data/backups/ folder.
-     */
-    private void createAutomaticBackup(File dbFile) {
-        
-        // Solo hacer backup si el archivo existe y tiene contenido
-        if (!dbFile.exists() || dbFile.length() == 0) {
-            return;
-        }
-        
+    public String getBackupWarning() {
+        return backupWarning;
+    }
+
+    private void createAutomaticBackup(Connection source, Path database) {
+        backupWarning = null;
+
         try {
-            File backupsDirectory = new File(dbFile.getParentFile(), BACKUPS_FOLDER_NAME);
-            
-            if (!backupsDirectory.exists()) {
-                backupsDirectory.mkdirs();
+            if (Files.size(database) == 0) {
+                return;
             }
-            
-            // Crear nombre con fecha: lumivault_2026-01-27_14-30-45.db
+
+            Path backups = Files.createDirectories(database.resolveSibling(BACKUPS_FOLDER_NAME));
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-            String backupFileName = "lumivault_" + timestamp + ".db";
-            File backupFile = new File(backupsDirectory, backupFileName);
-            
-            Files.copy(dbFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            System.out.println("✓ Backup created: " + backupFileName);
-            
-            // Limpiar backups viejos
-            cleanOldBackups(backupsDirectory);
-            
-        } catch (IOException e) {
-            System.err.println("⚠ Warning: Could not create backup - " + e.getMessage());
+            Path temporary = Files.createTempFile(backups, "lumivault_" + timestamp + "_", ".tmp");
+            try {
+                // SQLite includes committed changes that are still in the WAL.
+                try (PreparedStatement snapshot = source.prepareStatement("VACUUM INTO ?")) {
+                    snapshot.setString(1, temporary.toString());
+                    snapshot.executeUpdate();
+                }
+                verifyBackup(temporary);
+                String filename = temporary.getFileName().toString().replace(".tmp", ".db");
+                Files.move(temporary, backups.resolve(filename));
+                System.out.println("✓ Backup created: " + filename);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+            cleanOldBackups(backups.toFile());
+        } catch (IOException | SQLException e) {
+            backupWarning = "No se pudo crear o verificar el respaldo del catálogo. Avisale al responsable.";
+            System.err.println(backupWarning + " " + e.getMessage());
         }
     }
-    
+
+    private void verifyBackup(Path file) throws SQLException {
+        String url = "jdbc:sqlite:" + file.toUri().toASCIIString() + "?mode=ro";
+        try (Connection backup = DriverManager.getConnection(url);
+             Statement statement = backup.createStatement();
+             ResultSet result = statement.executeQuery("PRAGMA integrity_check")) {
+            if (!result.next() || !"ok".equals(result.getString(1)) || result.next()) {
+                throw new SQLException("El respaldo no pasó la comprobación de integridad.");
+            }
+        }
+    }
+
     /**
      * Keeps only the most recent MAX_BACKUPS files and deletes older ones.
      */

@@ -188,6 +188,14 @@
             // Recent activity section
             VBox activitySection = createActivitySection();
             
+            String backupWarning = DatabaseConnection.getInstance().getBackupWarning();
+            if (backupWarning != null) {
+                Label warning = new Label(backupWarning);
+                warning.setWrapText(true);
+                warning.setStyle("-fx-font-weight: bold; -fx-text-fill: #991b1b;");
+                dashboard.getChildren().add(warning);
+            }
+
             dashboard.getChildren().addAll(statsSection, primaryActionsTitle, primaryCardGrid, 
                                         secondaryActionsTitle, secondaryCardGrid, activitySection,
                                         new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase()));
