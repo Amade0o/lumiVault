@@ -860,10 +860,7 @@
                         appendOutput("✓ Categoría creada: " + name);
                         updateAllCharts();
                     } catch (SQLException e) {
-                        String errorMsg = e.getMessage().toLowerCase().contains("unique") 
-                            ? "Ya existe una categoría con el nombre '" + name.trim() + "'"
-                            : "No se pudo crear la categoría: " + e.getMessage();
-                        showError("Error", errorMsg);
+                        showError("Error", "No se pudo crear la categoría. " + e.getMessage());
                     }
                 }
             });
@@ -1399,13 +1396,17 @@
                 if (result.isPresent()) {
                     Category selectedCategory = result.get();
                     
-                    // Confirmation dialog
+                    int count = controller.countProductsInCategory(selectedCategory.getId());
+                    String impact = switch (count) {
+                        case 0 -> "Tiene 0 productos.";
+                        case 1 -> "1 producto quedará sin categoría.";
+                        default -> count + " productos quedarán sin categoría.";
+                    };
+
                     Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
                     confirmAlert.setTitle("Confirmar Eliminación");
-                    confirmAlert.setHeaderText("¿Está seguro que desea eliminar esta categoría?");
-                    confirmAlert.setContentText("Categoría: " + selectedCategory.getName() + 
-                                            " (ID: " + selectedCategory.getId() + ")" +
-                                            "\n\nLos productos de esta categoría quedarán sin categoría.\nEsta acción no se puede deshacer.");
+                    confirmAlert.setHeaderText("¿Eliminar la categoría «" + selectedCategory.getName() + "»?");
+                    confirmAlert.setContentText(impact + "\nEsta acción no se puede deshacer.");
                     confirmAlert.getDialogPane().setMinWidth(700);
                     confirmAlert.getDialogPane().setMinHeight(300);
                     confirmAlert.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");

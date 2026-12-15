@@ -49,6 +49,38 @@ class ControllerIntegrationTest {
     }
 
     @Test
+    void shouldRejectSpellingVariantsWithoutChangingCategoryOrHistory() throws SQLException {
+        controller.executeCommand(CommandType.ADD_CATEGORY, new Category(0, "Iluminación LED"));
+        int movements = controller.getAllMovements().size();
+
+        for (String name : List.of("ILUMINACIÓN LED", "Iluminacion LED", " iluminación   led ")) {
+            Category duplicate = new Category(0, name);
+            assertThatThrownBy(() -> controller.executeCommand(CommandType.ADD_CATEGORY, duplicate))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("Iluminación LED");
+        }
+        assertThat(controller.getAllMovements()).hasSize(movements);
+        controller.executeCommand(CommandType.ADD_CATEGORY, new Category(0, "Iluminación LED exterior"));
+        assertThat(controller.getAllCategories()).extracting(Category::getName)
+            .containsExactlyInAnyOrder("Iluminación LED", "Iluminación LED exterior");
+    }
+
+    @Test
+    void shouldCountOnlyProductsInTheSelectedCategory() throws SQLException {
+        Category lights = new Category(0, "Iluminación");
+        Category other = new Category(0, "Otros");
+        controller.executeCommand(CommandType.ADD_CATEGORY, lights);
+        controller.executeCommand(CommandType.ADD_CATEGORY, other);
+        assertThat(controller.countProductsInCategory(lights.getId())).isZero();
+
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("01", "Foco", 0, 500, 0, lights));
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("02", "Led", 0, 600, 5, lights));
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("03", "Pila", 0, 300, 1, other));
+        assertThat(controller.countProductsInCategory(lights.getId())).isEqualTo(2);
+        assertThat(controller.countProductsInCategory(other.getId())).isOne();
+    }
+
+    @Test
     void shouldFindTheExactBarcodeIncludingLeadingZeros() throws SQLException {
         Category category = new Category(0, "Iluminación");
         controller.executeCommand(CommandType.ADD_CATEGORY, category);

@@ -169,6 +169,18 @@ public class Controller {
         return categories;
     }
     
+    public int countProductsInCategory(int categoryId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM producto WHERE id_categoria = ?";
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, categoryId);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getInt(1);
+            }
+        }
+    }
+
     /**
      * Gets all stock movements for a specific product.
      * 

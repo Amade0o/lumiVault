@@ -1,6 +1,5 @@
 package model.command;
 
-import database.DatabaseConnection;
 import model.Category;
 import model.Movement;
 
@@ -9,7 +8,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 /**
  * Command to add categories to the database.
@@ -37,8 +38,7 @@ public class AddCategoryCommand extends CatalogCommand {
     }
 
     private int insertCategory(Connection connection) throws SQLException {
-        // Validate category data
-        validateCategory();
+        validateCategory(connection);
         
         String insertCategorySql = """
             INSERT INTO categoria (nombre)
@@ -75,36 +75,29 @@ public class AddCategoryCommand extends CatalogCommand {
         movementCommand.write(connection);
     }
     
-    /**
-     * Validates category data before insertion.
-     * Throws SQLException for invalid data.
-     */
-    private void validateCategory() throws SQLException {
-        if (categoryToAdd.getName() == null || categoryToAdd.getName().trim().isEmpty()) {
-            throw new SQLException("Category name cannot be null or empty");
+    private void validateCategory(Connection connection) throws SQLException {
+        String name = categoryToAdd.getName();
+        if (name == null || name.isBlank()) {
+            throw new SQLException("Ingresá un nombre para la categoría.");
         }
-        
-        // Validate unique category name
-        if (categoryNameExists(categoryToAdd.getName())) {
-            throw new SQLException("Category name '" + categoryToAdd.getName() + "' already exists");
-        }
-    }
-    
-    /**
-     * Checks if a category name already exists in the database.
-     */
-    private boolean categoryNameExists(String categoryName) throws SQLException {
-        String checkNameSql = "SELECT COUNT(*) FROM categoria WHERE nombre = ?";
-        Connection connection = DatabaseConnection.getInstance().getConnection();
-        
-        try (PreparedStatement statement = connection.prepareStatement(checkNameSql)) {
-            statement.setString(1, categoryName);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getInt(1) > 0;
+
+        String candidate = nameForComparison(name);
+        try (Statement statement = connection.createStatement();
+             ResultSet categories = statement.executeQuery("SELECT nombre FROM categoria")) {
+            while (categories.next()) {
+                String existing = categories.getString("nombre");
+                if (candidate.equals(nameForComparison(existing))) {
+                    throw new SQLException("Ya existe la categoría «" + existing + "».");
                 }
             }
         }
-        return false;
+    }
+
+    // Solo para comparar. Conserva la ñ y el nombre original en el catálogo.
+    private static String nameForComparison(String name) {
+        String normalized = Normalizer.normalize(name, Normalizer.Form.NFC);
+        return normalized.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT)
+            .replace('á', 'a').replace('é', 'e').replace('í', 'i')
+            .replace('ó', 'o').replace('ú', 'u');
     }
 }
