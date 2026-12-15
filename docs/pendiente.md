@@ -28,12 +28,13 @@ El responsable del proyecto es estudiante avanzado de Computación en la UNRC. Q
 
 ## Arreglos técnicos pendientes
 
-- [ ] **Pedir una elección de categoría al dar de alta un producto.** Hoy queda seleccionada la primera de la lista. Probar que aceptar sin elegir no asigne una categoría por accidente.
 - [ ] **Evitar que una baja deje productos sin categoría.** Propuesta inicial para discutir por separado: permitir borrar categorías vacías y bloquear la baja si tienen productos. Verificar que se conserven los vínculos y los precios.
 
 Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simple. Priorizar los fallos que afecten productos, precios, historial o recuperación de datos y comprobarlos con una copia en SQLite. Si se observa una demora al buscar, cargar o actualizar productos, medirla y priorizar las esperas que se noten en el mostrador.
 
 ## Fiabilidad verificada en desarrollo
+
+- [x] **Pedir una elección de categoría en el alta de JavaFX.** El selector empieza vacío y Aceptar se habilita al elegir. En una copia se comprobó que Enter sin selección y Cancelar evitan altas accidentales. Al reabrir, los dos productos de control conservaron las categorías elegidas.
 
 - [x] **Evitar categorías duplicadas al crear.** Se compara el nombre sin distinguir mayúsculas, tildes de las vocales ni espacios sobrantes. Se conserva la escritura original y se distingue la ñ de la n. El aviso identifica la categoría existente en castellano.
 - [x] **Mostrar cuántos productos afecta la baja antes de confirmarla.** En JavaFX sobre una copia se comprobaron categorías con 0, 1, 14 y 35 productos. La protección contra eliminar categorías con productos sigue pendiente.

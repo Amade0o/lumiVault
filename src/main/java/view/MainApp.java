@@ -22,6 +22,7 @@
 
     import java.sql.SQLException;
     import java.util.List;
+    import java.util.Optional;
     import java.io.InputStream;
 
     /**
@@ -866,6 +867,27 @@
             });
         }
 
+        private Optional<Category> chooseProductCategory(List<Category> categories) {
+            ComboBox<Category> selector = new ComboBox<>();
+            selector.getItems().addAll(categories);
+            selector.setPromptText("Seleccioná una categoría");
+            selector.setMaxWidth(Double.MAX_VALUE);
+
+            Dialog<Category> dialog = new Dialog<>();
+            dialog.setTitle("Seleccionar Categoría");
+            dialog.setHeaderText("Categoría del Producto");
+            DialogPane pane = dialog.getDialogPane();
+            pane.setMinSize(750, 320);
+            pane.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+            StackPane content = new StackPane(selector);
+            content.setPadding(new Insets(24));
+            pane.setContent(content);
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            pane.lookupButton(ButtonType.OK).disableProperty().bind(selector.valueProperty().isNull());
+            dialog.setResultConverter(button -> button == ButtonType.OK ? selector.getValue() : null);
+            return dialog.showAndWait();
+        }
+
         private void addProduct() {
             try {
                 // Get available categories first
@@ -941,18 +963,7 @@
                                                     try {
                                                         int stock = Integer.parseInt(stockStr.trim());
 
-                                                        // Category selection dialog
-                                                        ChoiceDialog<Category> categoryDialog = new ChoiceDialog<>();
-                                                        categoryDialog.setTitle("Seleccionar Categoría");
-                                                        categoryDialog.setHeaderText("Categoría del Producto");
-                                                        categoryDialog.setContentText("Selecciona la categoría:");
-                                                        categoryDialog.getDialogPane().setMinWidth(750);
-                                                        categoryDialog.getDialogPane().setMinHeight(320);
-                                                        categoryDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                                                        categoryDialog.getItems().addAll(categories);
-                                                        categoryDialog.setSelectedItem(categories.get(0)); // Default to first category
-
-                                                        categoryDialog.showAndWait().ifPresent(category -> {
+                                                        chooseProductCategory(categories).ifPresent(category -> {
                                                             try {
                                                                 Product product = ProductFactory.createProduct(name.trim(), costPrice, salePrice, stock, category);
                                                                 product.setId(productId.trim()); // Set the barcode ID
