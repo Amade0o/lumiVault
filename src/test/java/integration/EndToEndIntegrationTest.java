@@ -106,19 +106,19 @@ class EndToEndIntegrationTest {
         assertThat(laptopMovements).hasSize(4);
 
         // === PHASE 5: Category Management ===
-        // Remove a category with products (should set products' category to null)
-        controller.executeCommand(CommandType.REMOVE_CATEGORY, clothingId);
+        assertThatThrownBy(() -> controller.executeCommand(CommandType.REMOVE_CATEGORY, clothingId))
+            .isInstanceOf(SQLException.class);
 
-        // Verify products still exist but category is null
         products = controller.getAllProducts();
         Product finalTshirt = products.stream()
             .filter(p -> p.getName().equals("Cotton T-Shirt"))
             .findFirst().orElseThrow();
-        assertThat(finalTshirt.getCategory()).isNull();
+        assertThat(finalTshirt.getCategory().getId()).isEqualTo(clothingId);
 
         // === PHASE 6: Product Removal ===
         // Remove a product
         controller.executeCommand(CommandType.REMOVE_PRODUCT, finalTshirt.getId());
+        controller.executeCommand(CommandType.REMOVE_CATEGORY, clothingId);
 
         // Final verification
         products = controller.getAllProducts();

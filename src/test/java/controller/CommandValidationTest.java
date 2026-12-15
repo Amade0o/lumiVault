@@ -282,8 +282,8 @@ class CommandValidationTest implements InventoryTestDatabase {
     }
 
     @Test
-    @DisplayName("Should remove category and nullify product references")
-    void shouldRemoveCategoryAndNullifyProductReferences() throws SQLException {
+    @DisplayName("Should reject removal of a category in use")
+    void shouldRejectRemovalOfCategoryInUse() throws SQLException {
         Category category = new Category(0, "Test Cat");
         controller.executeCommand(CommandType.ADD_CATEGORY, category);
         int categoryId = category.getId();
@@ -292,14 +292,12 @@ class CommandValidationTest implements InventoryTestDatabase {
         product.setId("PROD123");
         controller.executeCommand(CommandType.ADD_PRODUCT, product);
         
-        controller.executeCommand(CommandType.REMOVE_CATEGORY, categoryId);
-        
-        // Verify category is removed
-        assertThat(controller.getAllCategories()).isEmpty();
-        
-        // Verify product still exists but category is null
-        Product updatedProduct = controller.getAllProducts().get(0);
-        assertThat(updatedProduct.getCategory()).isNull();
+        assertThatThrownBy(() -> controller.executeCommand(CommandType.REMOVE_CATEGORY, categoryId))
+            .isInstanceOf(SQLException.class)
+            .hasMessageContaining("productos asociados");
+        assertThat(controller.getAllCategories()).hasSize(1);
+        assertThat(controller.findProductById("PROD123").orElseThrow().getCategory().getId())
+            .isEqualTo(categoryId);
     }
 
     @Test

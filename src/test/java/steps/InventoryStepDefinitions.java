@@ -106,9 +106,11 @@ public class InventoryStepDefinitions {
         assertThat(product.getCategory().getId()).isEqualTo(expectedCategory.getId());
     }
 
-    @Then("barcode {string} should have no category")
-    public void verifyNoCategory(String barcode) throws SQLException {
-        assertThat(productWithBarcode(barcode).getCategory()).isNull();
+    @Then("removing category {string} should be rejected")
+    public void rejectCategoryInUse(String name) {
+        assertThatThrownBy(() -> removeCategory(name))
+            .isInstanceOf(SQLException.class)
+            .hasMessageContaining("productos asociados");
     }
 
     @Then("barcode {string} should be absent from the catalog")

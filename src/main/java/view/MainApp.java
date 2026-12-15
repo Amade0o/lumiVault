@@ -1366,7 +1366,7 @@
                     javafx.collections.FXCollections.observableArrayList(allCategories);
                 table.setItems(categories);
                 
-                Label infoLabel = new Label("⚠️ Los productos de esta categoría quedarán sin categoría");
+                Label infoLabel = new Label("Solo se pueden eliminar categorías vacías.");
                 infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #d32f2f; -fx-font-weight: bold;");
                 
                 Label countLabel = new Label("Total: " + allCategories.size() + " categorías");
@@ -1408,16 +1408,18 @@
                     Category selectedCategory = result.get();
                     
                     int count = controller.countProductsInCategory(selectedCategory.getId());
-                    String impact = switch (count) {
-                        case 0 -> "Tiene 0 productos.";
-                        case 1 -> "1 producto quedará sin categoría.";
-                        default -> count + " productos quedarán sin categoría.";
-                    };
+                    if (count > 0) {
+                        String products = count == 1 ? "1 producto" : count + " productos";
+                        showInfo("No se puede eliminar la categoría",
+                            "«" + selectedCategory.getName() + "» tiene " + products + ".\n"
+                            + "Solo se pueden eliminar categorías vacías.");
+                        return;
+                    }
 
                     Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
                     confirmAlert.setTitle("Confirmar Eliminación");
                     confirmAlert.setHeaderText("¿Eliminar la categoría «" + selectedCategory.getName() + "»?");
-                    confirmAlert.setContentText(impact + "\nEsta acción no se puede deshacer.");
+                    confirmAlert.setContentText("Tiene 0 productos.\nEsta acción no se puede deshacer.");
                     confirmAlert.getDialogPane().setMinWidth(700);
                     confirmAlert.getDialogPane().setMinHeight(300);
                     confirmAlert.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");

@@ -161,18 +161,16 @@ class CatalogTransactionTest {
     }
 
     @Test
-    void failedCategoryDeletionPreservesLinks() throws SQLException {
+    void failedEmptyCategoryDeletionCanBeRetried() throws SQLException {
         new AddCategoryCommand(category).execute();
-        new AddProductCommand(product).execute();
         RemoveCategoryCommand remove = new RemoveCategoryCommand(category.getId());
         reject("DELETE ON categoria");
         assertRejected(remove);
         assertTrue(connection.getAutoCommit());
         assertEquals(1, value("SELECT count(*) FROM categoria"));
-        assertEquals(category.getId(), value("SELECT id_categoria FROM producto"));
         allowWrites();
         remove.execute();
-        assertEquals(1, value("SELECT count(*) FROM producto WHERE id_categoria IS NULL"));
+        assertEquals(0, value("SELECT count(*) FROM categoria"));
     }
 
     @Test

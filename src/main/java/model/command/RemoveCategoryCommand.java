@@ -1,15 +1,11 @@
 package model.command;
 
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/**
- * Command to remove a category from the database.
- * Products with this category will have their category set to NULL.
- * Implements the Command Pattern.
- */
+// Solo se pueden eliminar categorías vacías.
 public class RemoveCategoryCommand extends CatalogCommand {
     
     private final int categoryId;
@@ -20,18 +16,16 @@ public class RemoveCategoryCommand extends CatalogCommand {
     
     @Override
     protected void write(Connection connection) throws SQLException {
-        
-        // Update products to remove category reference
-        String updateProductsCategorySql = """
-            UPDATE producto SET id_categoria = NULL WHERE id_categoria = ?
-            """;
-        
-        try (PreparedStatement updateStatement = connection.prepareStatement(updateProductsCategorySql)) {
-            updateStatement.setInt(1, categoryId);
-            updateStatement.executeUpdate();
+        String productsSql = "SELECT 1 FROM producto WHERE id_categoria = ? LIMIT 1";
+        try (PreparedStatement statement = connection.prepareStatement(productsSql)) {
+            statement.setInt(1, categoryId);
+            try (ResultSet products = statement.executeQuery()) {
+                if (products.next()) {
+                    throw new SQLException("La categoría tiene productos asociados. Solo se pueden eliminar categorías vacías.");
+                }
+            }
         }
-        
-        // Delete the category
+
         String deleteCategorySql = "DELETE FROM categoria WHERE id_categoria = ?";
         
         int affectedRows;

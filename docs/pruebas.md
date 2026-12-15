@@ -9,7 +9,8 @@ Estos resultados sirven para revisar cambios con `./gradlew test`. Las pruebas a
 | Marcelo ingresa un importe | Puede usar coma o punto decimal. Un negativo, un valor ambiguo o fuera de rango se rechaza antes de guardar. |
 | Crea una categoría, carga un producto y cambia su precio | Al reabrir, el producto conserva código, categoría y último precio. El historial registra la edición. |
 | Una escritura falla o se repite un alta | Los productos, precios y movimientos anteriores se conservan. Una salida de stock rechazada tampoco agrega historial. |
-| Elimina una categoría o reutiliza el código de un producto retirado | Al quitar la categoría los productos siguen consultables. El historial general conserva el código original y el artículo nuevo empieza su propio historial. |
+| Intenta eliminar una categoría | Solo puede eliminarla si está vacía. Si tiene productos, incluso con stock cero, se conservan la categoría, los vínculos, los precios y el historial. |
+| Reutiliza el código de un producto retirado | El historial general conserva el código original y el artículo nuevo empieza su propio historial. |
 | Abre una base anterior donde falta el producto de un movimiento | La apertura conserva el movimiento con el código original. Reabrir vuelve a dar el mismo resultado. |
 | Restaura un respaldo después de confirmar un precio | El catálogo restaurado contiene el último precio confirmado al hacer el respaldo, incluso con otra conexión abierta. Si falla el respaldo, el catálogo sigue disponible y hay un aviso. |
 

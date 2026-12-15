@@ -28,7 +28,7 @@ El responsable del proyecto es estudiante avanzado de Computación en la UNRC. Q
 
 ## Arreglos técnicos pendientes
 
-- [ ] **Evitar que una baja deje productos sin categoría.** Propuesta inicial para discutir por separado: permitir borrar categorías vacías y bloquear la baja si tienen productos. Verificar que se conserven los vínculos y los precios.
+Los tres arreglos de categorías están verificados. Las mejoras de administración quedan en [Categorías](#categorías).
 
 Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simple. Priorizar los fallos que afecten productos, precios, historial o recuperación de datos y comprobarlos con una copia en SQLite. Si se observa una demora al buscar, cargar o actualizar productos, medirla y priorizar las esperas que se noten en el mostrador.
 
@@ -37,7 +37,8 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [x] **Pedir una elección de categoría en el alta de JavaFX.** El selector empieza vacío y Aceptar se habilita al elegir. En una copia se comprobó que Enter sin selección y Cancelar evitan altas accidentales. Al reabrir, los dos productos de control conservaron las categorías elegidas.
 
 - [x] **Evitar categorías duplicadas al crear.** Se compara el nombre sin distinguir mayúsculas, tildes de las vocales ni espacios sobrantes. Se conserva la escritura original y se distingue la ñ de la n. El aviso identifica la categoría existente en castellano.
-- [x] **Mostrar cuántos productos afecta la baja antes de confirmarla.** En JavaFX sobre una copia se comprobaron categorías con 0, 1, 14 y 35 productos. La protección contra eliminar categorías con productos sigue pendiente.
+- [x] **Mostrar la cantidad de productos al intentar eliminar una categoría.** En JavaFX sobre una copia se comprobaron categorías con 0, 1, 14 y 35 productos.
+- [x] **Evitar que una baja deje productos sin categoría.** JavaFX y la consola bloquearon la baja de Electricidad y de `categoria prueba` en copias independientes. Se conservaron los 160 productos, sus precios y sus vínculos. Se comprobó que una categoría vacía admite cancelar o confirmar la baja y que un producto con stock cero también impide eliminar su categoría.
 
 - [x] **Investigar «Categoría está bugueado».** En dos copias del catálogo se reprodujeron la selección automática de `categoria prueba`, los duplicados por mayúsculas o tildes y la pérdida de clasificación al borrar una categoría. Al cancelar la baja de Electricidad se conservaron sus 35 vínculos. Al confirmarla quedaron 35 artículos sin categoría y se conservaron los códigos y precios de los 160 productos. Volver a crear el nombre genera otra categoría con su propio ID.
 

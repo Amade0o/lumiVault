@@ -338,28 +338,20 @@ class ControllerIntegrationTest {
     }
 
     @Test
-    void shouldHandleCategoryWithProducts() throws SQLException {
-        // Given
-        Category category = new Category(0, "Category with products");
+    void shouldPreserveAllProductsAndHistoryWhenCategoryRemovalIsRejected() throws SQLException {
+        Category category = new Category(0, "Iluminación");
         controller.executeCommand(CommandType.ADD_CATEGORY, category);
-        int categoryId = category.getId();
-        category.setId(categoryId);
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("001", "Foco", 0, 800, 0, category));
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("002", "Panel", 0, 1350, 0, category));
+        int movements = controller.getAllMovements().size();
 
-        Product product = ProductFactory.createProduct("Product in category", 10.0, 15.0, 5, category);
-        product.setId("8888888888888");
-        controller.executeCommand(CommandType.ADD_PRODUCT, product);
+        assertThatThrownBy(() -> controller.executeCommand(CommandType.REMOVE_CATEGORY, category.getId()))
+            .isInstanceOf(SQLException.class);
 
-        // When
-        controller.executeCommand(CommandType.REMOVE_CATEGORY, categoryId);
-        boolean removed = true;
-        List<Category> categories = controller.getAllCategories();
-        List<Product> products = controller.getAllProducts();
-
-        // Then
-        assertThat(removed).isTrue();
-        assertThat(categories).isEmpty();
-        assertThat(products).hasSize(1);
-        assertThat(products.get(0).getCategory()).isNull(); // Category should be set to null
+        assertThat(controller.countProductsInCategory(category.getId())).isEqualTo(2);
+        assertThat(controller.findProductById("001").orElseThrow().getSalePrice()).isEqualTo(800);
+        assertThat(controller.findProductById("002").orElseThrow().getSalePrice()).isEqualTo(1350);
+        assertThat(controller.getAllMovements()).hasSize(movements);
     }
 
     @Test
