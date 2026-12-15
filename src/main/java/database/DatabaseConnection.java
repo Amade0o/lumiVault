@@ -1,28 +1,18 @@
 package database;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
-/**
- * Singleton class for managing SQLite database connection.
- * The installed application opens the catalog of the current user.
- */
+// Abre y reutiliza la conexión al catálogo SQLite y crea su respaldo al abrirlo.
 public class DatabaseConnection {
     
     private Path activeDatabase;
     private String backupWarning;
-    private static final String BACKUPS_FOLDER_NAME = "backups";
-    private static final int MAX_BACKUPS = 20;
     
     private static DatabaseConnection instance;
     private Connection connection;
@@ -31,10 +21,7 @@ public class DatabaseConnection {
     private DatabaseConnection() {
     }
     
-    /**
-     * Gets the unique instance of DatabaseConnection.
-     * Thread-safe implementation.
-     */
+    // Comparte una sola instancia en toda la aplicación.
     public static synchronized DatabaseConnection getInstance() {
         if (instance == null) {
             instance = new DatabaseConnection();
@@ -42,15 +29,13 @@ public class DatabaseConnection {
         return instance;
     }
     
-    /**
-     * Gets the database connection.
-     * Gradle uses a separate development catalog.
-     */
     public Connection getConnection() throws SQLException {
+        // Usa la conexión temporal cuando hay una prueba.
         if (testConnection != null && !testConnection.isClosed()) {
             return testConnection;
         }
         
+        // Abre el catálogo solo si todavía no hay una conexión abierta.
         if (connection == null || connection.isClosed()) {
             boolean development = System.getProperty("lumivault.dataDir") != null;
             Path databasePath;
@@ -69,16 +54,19 @@ public class DatabaseConnection {
             } catch (IOException e) {
                 throw new SQLException(e.getMessage(), e);
             }
+            // Solo el entorno de desarrollo puede crear la base al conectarse.
             String mode = development ? "rwc" : "rw";
             String connectionUrl = "jdbc:sqlite:" + databasePath.toUri().toASCIIString() + "?mode=" + mode;
             Connection opened = DriverManager.getConnection(connectionUrl);
             try {
                 if (!development) {
                     try (Statement statement = opened.createStatement()) {
+                        // Comprueba que la base instalada tenga la tabla de productos.
                         statement.executeQuery("SELECT id_producto FROM producto LIMIT 0").close();
                     }
                 }
-                createAutomaticBackup(opened, databasePath);
+                // Respalda el catálogo antes de preparar las tablas y el historial.
+                backupWarning = CatalogBackup.create(opened, databasePath);
                 createTablesIfNotExist(opened);
                 ProductHistory.detachMissingProducts(opened);
                 activeDatabase = databasePath;
@@ -92,10 +80,7 @@ public class DatabaseConnection {
         return connection;
     }
     
-    /**
-     * Closes the database connection.
-     * Should be called when the application shuts down.
-     */
+    // Se llama al cerrar la aplicación.
     public void closeConnection() {
         try {
             if (connection != null && !connection.isClosed()) {
@@ -107,33 +92,11 @@ public class DatabaseConnection {
         }
     }
     
-    /**
-     * Clears all data from all tables for testing purposes.
-     * This method deletes all records from categoria, producto, and movimiento tables.
-     */
-    public void clearAllTables() throws SQLException {
-        if (connection == null || connection.isClosed()) {
-            getConnection();
-        }
-        
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("DELETE FROM movimiento");
-            statement.execute("DELETE FROM producto");
-            statement.execute("DELETE FROM categoria");
-            
-            statement.execute("DELETE FROM sqlite_sequence WHERE name='categoria'");
-            statement.execute("DELETE FROM sqlite_sequence WHERE name='producto'");
-            statement.execute("DELETE FROM sqlite_sequence WHERE name='movimiento'");
-            
-            System.out.println("✓ All tables cleared for testing");
-        }
-    }
-    
     public Path getActiveDatabase() {
         return activeDatabase;
     }
 
-    /** Explicit first-time setup for a new business. Never replaces an existing database. */
+    // Crea el catálogo inicial. Si el archivo ya existe, falla y lo conserva.
     public void createEmptyCatalog() throws IOException, SQLException {
         Path path = CatalogLocation.database();
         Files.createDirectories(path.getParent());
@@ -143,9 +106,7 @@ public class DatabaseConnection {
         }
     }
 
-    /**
-     * Creates all required tables if they don't exist.
-     */
+    // Crea las tablas que falten y activa las claves foráneas de SQLite.
     public static void createTablesIfNotExist(Connection connection) throws SQLException {
         String createCategoryTableSql = """
             CREATE TABLE IF NOT EXISTS categoria (
@@ -187,86 +148,17 @@ public class DatabaseConnection {
         }
     }
     
-    /**
-     * Sets a test connection to be used instead of the production database.
-     * This is for testing purposes only.
-     */
+    // Redirige las consultas de las pruebas a una base separada.
     public static void setTestConnection(Connection testConn) {
         testConnection = testConn;
     }
     
-    /**
-     * Clears the test connection and returns to using the production database.
-     */
+    // Quita la conexión de prueba al terminar.
     public static void clearTestConnection() {
         testConnection = null;
     }
     
     public String getBackupWarning() {
         return backupWarning;
-    }
-
-    private void createAutomaticBackup(Connection source, Path database) {
-        backupWarning = null;
-
-        try {
-            if (Files.size(database) == 0) {
-                return;
-            }
-
-            Path backups = Files.createDirectories(database.resolveSibling(BACKUPS_FOLDER_NAME));
-            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-            Path temporary = Files.createTempFile(backups, "lumivault_" + timestamp + "_", ".tmp");
-            try {
-                // SQLite includes committed changes that are still in the WAL.
-                try (PreparedStatement snapshot = source.prepareStatement("VACUUM INTO ?")) {
-                    snapshot.setString(1, temporary.toString());
-                    snapshot.executeUpdate();
-                }
-                verifyBackup(temporary);
-                String filename = temporary.getFileName().toString().replace(".tmp", ".db");
-                Files.move(temporary, backups.resolve(filename));
-                System.out.println("✓ Backup created: " + filename);
-            } finally {
-                Files.deleteIfExists(temporary);
-            }
-            cleanOldBackups(backups.toFile());
-        } catch (IOException | SQLException e) {
-            backupWarning = "No se pudo crear o verificar el respaldo del catálogo. Avisale al responsable.";
-            System.err.println(backupWarning + " " + e.getMessage());
-        }
-    }
-
-    private void verifyBackup(Path file) throws SQLException {
-        String url = "jdbc:sqlite:" + file.toUri().toASCIIString() + "?mode=ro";
-        try (Connection backup = DriverManager.getConnection(url);
-             Statement statement = backup.createStatement();
-             ResultSet result = statement.executeQuery("PRAGMA integrity_check")) {
-            if (!result.next() || !"ok".equals(result.getString(1)) || result.next()) {
-                throw new SQLException("El respaldo no pasó la comprobación de integridad.");
-            }
-        }
-    }
-
-    /**
-     * Keeps only the most recent MAX_BACKUPS files and deletes older ones.
-     */
-    private void cleanOldBackups(File backupsDirectory) {
-        File[] backupFiles = backupsDirectory.listFiles((dir, name) -> name.startsWith("lumivault_") && name.endsWith(".db"));
-        
-        if (backupFiles == null || backupFiles.length <= MAX_BACKUPS) {
-            return;
-        }
-        
-        // Ordenar por fecha de modificación (más antiguos primero)
-        java.util.Arrays.sort(backupFiles, (f1, f2) -> Long.compare(f1.lastModified(), f2.lastModified()));
-        
-        // Eliminar los más viejos
-        int toDelete = backupFiles.length - MAX_BACKUPS;
-        for (int i = 0; i < toDelete; i++) {
-            if (backupFiles[i].delete()) {
-                System.out.println("✓ Old backup deleted: " + backupFiles[i].getName());
-            }
-        }
     }
 }
