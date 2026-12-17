@@ -1,10 +1,13 @@
-    package view;
+    package view.desktop;
 
+    import view.input.PriceInput;
     import controller.Controller;
     import controller.CommandType;
     import model.factory.ProductFactory;
     import database.DatabaseConnection;
     import javafx.application.Application;
+    import javafx.application.Platform;
+    import javafx.css.PseudoClass;
     import javafx.geometry.Insets;
     import javafx.geometry.Pos;
     import javafx.scene.Scene;
@@ -13,7 +16,6 @@
     import javafx.scene.image.Image;
     import javafx.scene.image.ImageView;
     import javafx.stage.Stage;
-    import javafx.animation.FadeTransition;
     import javafx.animation.ScaleTransition;
     import javafx.util.Duration;
     import model.Category;
@@ -34,7 +36,10 @@
         private Controller controller;
         private TextArea outputArea;
         private BorderPane mainLayout;
-        private VBox dashboardView;
+        private ScrollPane dashboardView;
+        private ScrollPane counterScroll;
+        private CounterView counterView;
+        private Button navigation;
         
         // Metric cards labels
         private Label totalProductsValue;
@@ -53,29 +58,32 @@
                 mainLayout = new BorderPane();
                 mainLayout.getStyleClass().add("root");
                 
-                // Create header
-                VBox header = createHeader();
-                mainLayout.setTop(header);
-                
-                // Create dashboard view
-                dashboardView = createDashboard();
-                ScrollPane scrollPane = new ScrollPane(dashboardView);
-                scrollPane.setFitToWidth(true);
-                scrollPane.getStyleClass().add("scroll-pane");
-                mainLayout.setCenter(scrollPane);
+                counterView = new CounterView(controller);
+                StackPane counterContent = new StackPane(counterView);
+                counterContent.getStyleClass().add("counter-content");
+                counterContent.setAlignment(Pos.TOP_CENTER);
+                counterScroll = scrollPage(counterContent);
+                counterScroll.getStyleClass().add("counter-scroll");
+                PseudoClass compact = PseudoClass.getPseudoClass("compact");
+                counterScroll.viewportBoundsProperty().addListener((observable, previous, viewport) ->
+                    counterContent.pseudoClassStateChanged(compact,
+                        viewport.getWidth() < 560 || viewport.getHeight() < 460));
+
+                mainLayout.setTop(createHeader());
+                showCounter();
 
                 // Create scene with CSS
                 Scene scene = new Scene(mainLayout, 1100, 750);
                 
                 // Load CSS
                 String css = getClass().getResource("/styles/app.css").toExternalForm();
-                scene.getStylesheets().add(css);
+                scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm());
                 
                 // Configure stage
-                primaryStage.setTitle("LumiVault - Sistema de Inventario");
+                primaryStage.setTitle("LumiVault");
                 primaryStage.setScene(scene);
-                primaryStage.setMinWidth(900);
-                primaryStage.setMinHeight(650);
+                primaryStage.setMinWidth(400);
+                primaryStage.setMinHeight(420);
                 
                 // Set application icon
                 try {
@@ -90,8 +98,7 @@
                 
                 primaryStage.show();
                 
-                // Apply entrance animation
-                applyEntranceAnimation(dashboardView);
+                Platform.runLater(counterView::activate);
 
             } catch (SQLException e) {
                 showError("Error de base de datos", "No se pudo conectar a la base de datos: " + e.getMessage());
@@ -111,50 +118,59 @@
 
         // ==================== PRIVATE METHODS ====================
         
-        /**
-         * Creates the header with logo and title
-         */
         private VBox createHeader() {
-            VBox header = new VBox(12);
-            header.setAlignment(Pos.CENTER);
-            header.setStyle("-fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 4, 0, 0, 2);");
-            header.setPadding(new Insets(30, 24, 30, 24));
-            
-            // Logo and title container
-            HBox logoContainer = new HBox(20);
-            logoContainer.setAlignment(Pos.CENTER);
-            
-            // Load lumi logo
-            try {
-                InputStream logoStream = getClass().getResourceAsStream("/images/lumi-logo.png");
-                if (logoStream != null) {
-                    Image logo = new Image(logoStream);
-                    ImageView logoView = new ImageView(logo);
-                    logoView.setFitWidth(64);
-                    logoView.setFitHeight(64);
-                    logoView.setPreserveRatio(true);
-                    logoContainer.getChildren().add(logoView);
+            Label brand = new Label("LumiVault");
+            brand.getStyleClass().add("app-brand");
+            ImageView logo = new ImageView(getClass().getResource("/images/lumi-logo.png").toExternalForm());
+            logo.setFitWidth(32);
+            logo.setFitHeight(32);
+            logo.setPreserveRatio(true);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            navigation = new Button();
+            navigation.setId("app-navigation");
+            navigation.getStyleClass().add("app-navigation");
+            navigation.setOnAction(event -> {
+                if (mainLayout.getCenter() == counterScroll) {
+                    if (dashboardView == null) {
+                        dashboardView = scrollPage(createDashboard());
+                    }
+                    updateAllCharts();
+                    mainLayout.setCenter(dashboardView);
+                    navigation.setText("Volver al mostrador");
                 } else {
-                    System.out.println("Logo resource not found: /images/lumi-logo.png");
+                    showCounter();
                 }
-            } catch (Exception e) {
-                System.out.println("Could not load logo: " + e.getMessage());
+            });
+
+            HBox bar = new HBox(10, logo, brand, spacer, navigation);
+            bar.setAlignment(Pos.CENTER_LEFT);
+            bar.getStyleClass().add("app-bar");
+            VBox header = new VBox(bar);
+            String backupWarning = DatabaseConnection.getInstance().getBackupWarning();
+            if (backupWarning != null) {
+                Label warning = new Label(backupWarning);
+                warning.setWrapText(true);
+                warning.getStyleClass().add("app-warning");
+                warning.setMaxWidth(Double.MAX_VALUE);
+                header.getChildren().add(warning);
             }
-            
-            // Title
-            Label titleLabel = new Label("LumiVault");
-            titleLabel.setStyle("-fx-font-size: 36px; -fx-font-weight: 600; -fx-text-fill: #212121;");
-            logoContainer.getChildren().add(titleLabel);
-            
-            // Subtitle
-            Label subtitleLabel = new Label("Sistema de Gestión de Inventario");
-            subtitleLabel.setStyle("-fx-font-size: 18px; -fx-text-fill: #757575; -fx-alignment: center;");
-            subtitleLabel.setAlignment(Pos.CENTER);
-            
-            header.getChildren().addAll(logoContainer, subtitleLabel);
             return header;
         }
-        
+
+        private ScrollPane scrollPage(javafx.scene.Node content) {
+            ScrollPane scroll = new ScrollPane(content);
+            scroll.setFitToWidth(true);
+            return scroll;
+        }
+
+        private void showCounter() {
+            mainLayout.setCenter(counterScroll);
+            navigation.setText("Administrar");
+            counterScroll.setVvalue(0);
+            counterView.activate();
+        }
+
         /**
          * Creates the main dashboard with cards
          */
@@ -174,7 +190,7 @@
             primaryActionsTitle.setMaxWidth(Double.MAX_VALUE);
             primaryActionsTitle.setAlignment(Pos.CENTER);
             
-            GridPane primaryCardGrid = createPrimaryActionCards();
+            TilePane primaryCardGrid = createPrimaryActionCards();
             
             // Secondary action cards section
             Label secondaryActionsTitle = new Label("Otras Acciones");
@@ -184,22 +200,16 @@
             secondaryActionsTitle.setMaxWidth(Double.MAX_VALUE);
             secondaryActionsTitle.setAlignment(Pos.CENTER);
             
-            GridPane secondaryCardGrid = createSecondaryActionCards();
+            TilePane secondaryCardGrid = createSecondaryActionCards();
             
             // Recent activity section
             VBox activitySection = createActivitySection();
             
-            String backupWarning = DatabaseConnection.getInstance().getBackupWarning();
-            if (backupWarning != null) {
-                Label warning = new Label(backupWarning);
-                warning.setWrapText(true);
-                warning.setStyle("-fx-font-weight: bold; -fx-text-fill: #991b1b;");
-                dashboard.getChildren().add(warning);
-            }
-
+            Label catalogLocation = new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase());
+            catalogLocation.setWrapText(true);
             dashboard.getChildren().addAll(statsSection, primaryActionsTitle, primaryCardGrid, 
                                         secondaryActionsTitle, secondaryCardGrid, activitySection,
-                                        new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase()));
+                                        catalogLocation);
             return dashboard;
         }
         
@@ -216,11 +226,8 @@
             sectionTitle.setMaxWidth(Double.MAX_VALUE);
             sectionTitle.setAlignment(Pos.CENTER);
             
-            // Create metrics container with 4 cards in a row
-            HBox metricsContainer = new HBox(16);
-            metricsContainer.setAlignment(Pos.CENTER);
-            metricsContainer.setPadding(new Insets(0));
-            
+            TilePane metricsContainer = cardTiles(192);
+
             // Create 4 metric cards
             VBox totalProductsCard = createMetricCard("TOTAL PRODUCTOS", "0", "#212121");
             totalProductsValue = (Label) totalProductsCard.getChildren().get(1);
@@ -237,12 +244,6 @@
             metricsContainer.getChildren().addAll(
                 totalProductsCard, totalStockCard, totalValueCard, totalCategoriesCard
             );
-            
-            // Set equal growth for all cards
-            HBox.setHgrow(totalProductsCard, Priority.ALWAYS);
-            HBox.setHgrow(totalStockCard, Priority.ALWAYS);
-            HBox.setHgrow(totalValueCard, Priority.ALWAYS);
-            HBox.setHgrow(totalCategoriesCard, Priority.ALWAYS);
             
             section.getChildren().addAll(sectionTitle, metricsContainer);
             
@@ -339,96 +340,37 @@
         /**
          * Creates the grid of primary action cards
          */
-        private GridPane createPrimaryActionCards() {
-            GridPane grid = new GridPane();
-            grid.setHgap(24);
-            grid.setVgap(16);
-            grid.setPadding(new Insets(8));
-            grid.setAlignment(Pos.CENTER);
-            
-            // Configure columns with larger width for 2 main cards
-            for (int i = 0; i < 2; i++) {
-                ColumnConstraints col = new ColumnConstraints();
-                col.setMinWidth(400);
-                col.setPrefWidth(480);
-                col.setMaxWidth(550);
-                col.setHgrow(Priority.SOMETIMES);
-                grid.getColumnConstraints().add(col);
-            }
-            
-            // Configure row with fixed height
-            RowConstraints row = new RowConstraints();
-            row.setMinHeight(260);
-            row.setPrefHeight(280);
-            row.setMaxHeight(300);
-            row.setVgrow(Priority.NEVER);
-            grid.getRowConstraints().add(row);
-            
-            // Create primary action cards - only 2 main actions with larger size
-            VBox productCard = createLargeActionCard("📦", "Gestión de Productos", 
-                "Agregar y editar productos del inventario",
-                () -> showProductManagement());
-            
-            VBox searchCard = createLargeActionCard("🔍", "Buscar Productos", 
-                "Buscar y filtrar productos existentes",
-                () -> showSearch());
-            
-            // Add cards to grid
-            grid.add(productCard, 0, 0);
-            grid.add(searchCard, 1, 0);
-            
-            return grid;
+        private TilePane createPrimaryActionCards() {
+            TilePane cards = cardTiles(310);
+            cards.getChildren().addAll(
+                createLargeActionCard("📦", "Gestión de Productos",
+                    "Agregar y editar productos del inventario", this::showProductManagement),
+                createLargeActionCard("🔍", "Buscar Productos",
+                    "Consultar por código o por nombre", this::showCounter)
+            );
+            return cards;
         }
-        
-        /**
-         * Creates the grid of secondary action cards
-         */
-        private GridPane createSecondaryActionCards() {
-            GridPane grid = new GridPane();
-            grid.setHgap(16);
-            grid.setVgap(16);
-            grid.setPadding(new Insets(8));
-            grid.setAlignment(Pos.CENTER);
-            
-            // Configure columns with fixed width to avoid overlap
-            for (int i = 0; i < 3; i++) {
-                ColumnConstraints col = new ColumnConstraints();
-                col.setMinWidth(320);
-                col.setPrefWidth(340);
-                col.setMaxWidth(400);
-                col.setHgrow(Priority.SOMETIMES);
-                grid.getColumnConstraints().add(col);
-            }
-            
-            // Configure row with fixed height
-            RowConstraints row = new RowConstraints();
-            row.setMinHeight(200);
-            row.setPrefHeight(200);
-            row.setMaxHeight(200);
-            row.setVgrow(Priority.NEVER);
-            grid.getRowConstraints().add(row);
-            
-            // Create secondary action cards
-            VBox stockCard = createActionCard("📊", "Movimientos de Stock", 
-                "Registrar entradas y salidas de inventario",
-                () -> showStockManagement());
-            
-            VBox reportsCard = createActionCard("📈", "Actualizar gráficos", 
-                "Actualizar los gráficos con datos recientes",
-                () -> showReports());
-            
-            VBox categoryCard = createActionCard("📁", "Gestión de Categorías", 
-                "Crear y administrar categorías de productos",
-                () -> showCategoryManagement());
-            
-            // Add cards to grid
-            grid.add(stockCard, 0, 0);
-            grid.add(reportsCard, 1, 0);
-            grid.add(categoryCard, 2, 0);
-            
-            return grid;
+
+        private TilePane createSecondaryActionCards() {
+            TilePane cards = cardTiles(280);
+            cards.getChildren().addAll(
+                createActionCard("📊", "Movimientos de Stock",
+                    "Registrar entradas y salidas de inventario", this::showStockManagement),
+                createActionCard("📈", "Actualizar gráficos",
+                    "Actualizar los gráficos con datos recientes", this::showReports),
+                createActionCard("📁", "Gestión de Categorías",
+                    "Crear y administrar categorías de productos", this::showCategoryManagement)
+            );
+            return cards;
         }
-        
+
+        private TilePane cardTiles(double width) {
+            TilePane cards = new TilePane(16, 16);
+            cards.setPrefTileWidth(width);
+            cards.setAlignment(Pos.CENTER);
+            return cards;
+        }
+
         /**
          * Creates an action card with icon, title, description and action
          */
@@ -609,16 +551,6 @@
 
         
         /**
-         * Applies smooth entrance animation
-         */
-        private void applyEntranceAnimation(javafx.scene.Node node) {
-            FadeTransition fade = new FadeTransition(Duration.millis(600), node);
-            fade.setFromValue(0.0);
-            fade.setToValue(1.0);
-            fade.play();
-        }
-        
-        /**
          * Applies hover animation to cards
          */
         private void applyHoverAnimation(javafx.scene.Node node, boolean isEntering) {
@@ -784,50 +716,6 @@
         private void showReports() {
             updateAllCharts();
             appendOutput("📊 Gráficos actualizados con los datos más recientes");
-        }
-        
-        private void showSearch() {
-            String idStr = getProductIdWithNameSearch(
-                "Buscar Producto",
-                "Búsqueda de Producto",
-                "ID del producto:"
-            );
-            
-            if (idStr != null && !idStr.trim().isEmpty()) {
-                try {
-                    String id = idStr.trim();
-                    Product product = controller.findProductById(id).orElse(null);
-                    if (product == null) {
-                        showInfo("Búsqueda", "🔍 No se encontró ningún producto con ID: " + id);
-                    } else {
-                        Alert resultAlert = new Alert(Alert.AlertType.INFORMATION);
-                        resultAlert.setTitle("Producto Encontrado");
-                        resultAlert.setHeaderText("✓ Producto: " + product.getName());
-                        
-                        // Create custom content with large centered price
-                        VBox content = new VBox(20);
-                        content.setAlignment(Pos.CENTER);
-                        content.setPadding(new Insets(30, 20, 30, 20));
-                        
-                        Label priceLabel = new Label("Precio de Venta");
-                        priceLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: normal; -fx-text-fill: #555555;");
-                        
-                        Label priceValue = new Label("$" + String.format("%.2f", product.getSalePrice()));
-                        priceValue.setStyle("-fx-font-size: 48px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                        priceValue.setAlignment(Pos.CENTER);
-                        
-                        content.getChildren().addAll(priceLabel, priceValue);
-                        
-                        resultAlert.getDialogPane().setContent(content);
-                        resultAlert.getDialogPane().setMinWidth(700);
-                        resultAlert.getDialogPane().setMinHeight(350);
-                        resultAlert.getDialogPane().setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                        resultAlert.showAndWait();
-                    }
-                } catch (SQLException e) {
-                    showError("Error", "Error en la búsqueda: " + e.getMessage());
-                }
-            }
         }
         
         private void showSettings() {

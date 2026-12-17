@@ -1,0 +1,265 @@
+package view.desktop;
+
+import controller.Controller;
+import javafx.beans.binding.Bindings;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import model.Product;
+
+import java.sql.SQLException;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+
+final class CounterView extends VBox {
+    private final Controller controller;
+    private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-AR"));
+    private final TextField input = new TextField();
+    private final Label inputLabel = label("Código de barras", "counter-field-label");
+    private final ToggleButton codeMode = new ToggleButton("Por código");
+    private final ToggleButton nameMode = new ToggleButton("Por nombre");
+    private final ToggleGroup modes = new ToggleGroup();
+    private final Label productName = label("", "counter-product");
+    private final Label price = label("", "counter-price");
+    private final Label status = label("", "counter-status");
+    private final Button viewPrice = new Button("Ver precio");
+    private final ListView<Product> matches = new ListView<>();
+    private final VBox result = new VBox(8, productName, price, status);
+    private List<Product> catalog = List.of();
+    private boolean byName;
+
+    CounterView(Controller controller) {
+        this.controller = controller;
+        getStyleClass().add("counter");
+        setMinWidth(0);
+        setMaxWidth(840);
+
+        input.setId("counter-input");
+        input.setMinWidth(0);
+        inputLabel.setLabelFor(input);
+        Button search = new Button("Buscar");
+        search.setId("counter-submit");
+        search.getStyleClass().add("counter-action");
+        search.setMinWidth(Region.USE_PREF_SIZE);
+        search.setOnAction(event -> submit());
+        input.setOnAction(event -> submit());
+
+        HBox controls = new HBox(10, input, search);
+        HBox.setHgrow(input, Priority.ALWAYS);
+        codeMode.setId("counter-mode-code");
+        nameMode.setId("counter-mode-name");
+        for (ToggleButton button : List.of(codeMode, nameMode)) {
+            button.setToggleGroup(modes);
+            button.getStyleClass().add("counter-mode");
+        }
+        codeMode.setOnAction(event -> {
+            if (byName) {
+                activate();
+            } else {
+                modes.selectToggle(codeMode);
+                input.requestFocus();
+            }
+        });
+        nameMode.setOnAction(event -> {
+            if (byName) {
+                modes.selectToggle(nameMode);
+                input.requestFocus();
+            } else {
+                startNameSearch();
+            }
+        });
+        Region thumb = new Region();
+        thumb.setId("counter-mode-thumb");
+        thumb.getStyleClass().add("counter-mode-thumb");
+        thumb.setMouseTransparent(true);
+        thumb.setMaxWidth(Region.USE_PREF_SIZE);
+        thumb.prefWidthProperty().bind(codeMode.widthProperty());
+        thumb.translateXProperty().bind(Bindings.when(nameMode.selectedProperty())
+            .then(codeMode.widthProperty()).otherwise(0.0));
+        StackPane.setAlignment(thumb, Pos.CENTER_LEFT);
+        StackPane modeSelector = new StackPane(thumb, new HBox(codeMode, nameMode));
+        modeSelector.getStyleClass().add("counter-mode-selector");
+        modeSelector.setMaxWidth(Region.USE_PREF_SIZE);
+
+        result.getStyleClass().add("counter-result");
+        productName.setId("counter-product");
+        price.setId("counter-price");
+        status.setId("counter-status");
+        configureMatches();
+        VBox form = new VBox(10, modeSelector, inputLabel, controls);
+        form.getStyleClass().add("counter-form");
+        getChildren().addAll(label("Consultar precio", "counter-heading"), form, matches, viewPrice, result);
+        input.textProperty().addListener((observable, previous, current) -> {
+            if (byName) {
+                filterNames();
+            }
+        });
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (byName && event.getCode() == KeyCode.ESCAPE) {
+                activate();
+                event.consume();
+            }
+        });
+        setByName(false);
+        showMessage("Escaneá un producto o ingresá su código y presioná Enter.");
+    }
+
+    void activate() {
+        setByName(false);
+        showMessage("Escaneá un producto o ingresá su código y presioná Enter.");
+        input.requestFocus();
+    }
+
+    private void setByName(boolean searchByName) {
+        byName = searchByName;
+        input.clear();
+        inputLabel.setText(byName ? "Nombre del producto" : "Código de barras");
+        input.setPromptText(byName ? "Escribí parte del nombre" : "Escaneá o escribí el código");
+        modes.selectToggle(byName ? nameMode : codeMode);
+        matches.getItems().clear();
+        showMatches(false);
+    }
+
+    private void startNameSearch() {
+        try {
+            catalog = controller.getAllProducts();
+            setByName(true);
+            filterNames();
+        } catch (SQLException failure) {
+            modes.selectToggle(codeMode);
+            showError(failure);
+        }
+        input.requestFocus();
+    }
+
+    private void filterNames() {
+        String query = input.getText().strip();
+        matches.getItems().setAll(query.isEmpty() ? List.of() : controller.searchProducts(catalog, query));
+        matches.getSelectionModel().clearSelection();
+        showMatches(!matches.getItems().isEmpty());
+        showMessage(query.isEmpty() ? "Escribí parte del nombre del producto." : "No se encontraron productos con ese nombre.");
+    }
+
+    private void submit() {
+        if (byName) {
+            if (matches.getItems().size() == 1) {
+                lookUp(matches.getItems().getFirst().getId());
+            } else if (!matches.getItems().isEmpty()) {
+                matches.getSelectionModel().selectFirst();
+                matches.requestFocus();
+            } else {
+                input.requestFocus();
+            }
+            return;
+        }
+        String code = input.getText().strip();
+        if (!code.isEmpty()) {
+            lookUp(code);
+        }
+        input.requestFocus();
+    }
+
+    private void lookUp(String code) {
+        setByName(false);
+        try {
+            Product product = controller.findProductById(code).orElse(null);
+            if (product == null) {
+                showMessage("No se encontró un producto con el código " + code + ".");
+            } else {
+                productName.setText(product.getName());
+                price.setText(product.getSalePrice() > 0
+                    ? currency.format(product.getSalePrice()) : "Precio sin asignar");
+                price.setAccessibleText(product.getSalePrice() > 0 ? "Precio de venta " + price.getText() : price.getText());
+                status.setText("Código " + product.getId());
+                setVisible(productName, true);
+                setVisible(price, true);
+            }
+        } catch (SQLException failure) {
+            showError(failure);
+        }
+        input.requestFocus();
+    }
+
+    private void showError(SQLException failure) {
+        System.err.println("Error al consultar el catálogo: " + failure.getMessage());
+        showMessage("No se pudo consultar el catálogo. Volvé a intentar.");
+    }
+
+    private void configureMatches() {
+        matches.setId("counter-matches");
+        matches.setAccessibleText("Productos encontrados");
+        matches.setPrefHeight(220);
+        matches.setCellFactory(view -> new ListCell<>() {
+            private final Label description = label("", "counter-match");
+
+            {
+                description.maxWidthProperty().bind(widthProperty().subtract(26));
+                setOnMouseClicked(event -> {
+                    if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY
+                            && event.getClickCount() == 2 && !isEmpty()) {
+                        lookUp(getItem().getId());
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Product item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : description);
+                if (!empty) {
+                    description.setText(item.getName() + "  ·  " + item.getId());
+                }
+            }
+        });
+        matches.setOnKeyPressed(event -> {
+            Product product = matches.getSelectionModel().getSelectedItem();
+            if (event.getCode() == KeyCode.ENTER && product != null) {
+                lookUp(product.getId());
+                event.consume();
+            }
+        });
+        viewPrice.getStyleClass().add("counter-action");
+        viewPrice.disableProperty().bind(matches.getSelectionModel().selectedItemProperty().isNull());
+        viewPrice.setOnAction(event -> lookUp(matches.getSelectionModel().getSelectedItem().getId()));
+    }
+
+    private void showMatches(boolean visible) {
+        setVisible(matches, visible);
+        setVisible(viewPrice, visible);
+        setVisible(result, !visible);
+    }
+
+    private void showMessage(String message) {
+        productName.setText("");
+        price.setText("");
+        setVisible(productName, false);
+        setVisible(price, false);
+        status.setText(message);
+    }
+
+    private static Label label(String text, String style) {
+        Label label = new Label(text);
+        label.getStyleClass().add(style);
+        label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        return label;
+    }
+
+    private static void setVisible(Region region, boolean visible) {
+        region.setVisible(visible);
+        region.setManaged(visible);
+    }
+}

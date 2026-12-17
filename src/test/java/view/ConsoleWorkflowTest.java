@@ -17,7 +17,7 @@ class ConsoleWorkflowTest {
     void differentShortcutsOpenTheSameCatalogAndKeepTheSelectedCategory() throws Exception {
         Path first = Files.createDirectory(sandbox.resolve("instalación"));
         Path second = Files.createDirectory(sandbox.resolve("acceso directo"));
-        assertThat(run(first, "", "view.ConsoleApp")).contains("Falta un catálogo");
+        assertThat(run(first, "", "view.Main", "console")).contains("Falta un catálogo");
         assertThat(run(first, "", "view.Main", "--crear-catalogo")).contains("Catálogo vacío creado");
         String output = run(first, """
             2
@@ -37,10 +37,10 @@ class ConsoleWorkflowTest {
             0
             999
             0
-            """, "view.ConsoleApp");
+            """, "view.Main", "console");
         assertThat(output).contains("Product created successfully", "Unknown category ID");
         run(second, "", "view.Main", "--crear-catalogo");
-        String reopened = run(second, "3\n0\n", "view.ConsoleApp");
+        String reopened = run(second, "3\n0\n", "view.Main", "console");
         assertThat(reopened).contains("ID: 000123 | Lampara | Stock: 0 | Price: $1250.50 | Category: Iluminacion")
             .doesNotContain("ID: 999 |");
         assertThat(first.resolve("data")).doesNotExist();

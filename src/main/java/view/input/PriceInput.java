@@ -1,19 +1,19 @@
-package view;
+package view.input;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-final class PriceInput {
-    static final String HINT = "Sin separador de miles, con hasta dos decimales. Ejemplo: 1250,50.";
+public final class PriceInput {
+    public static final String HINT = "Sin separador de miles, con hasta dos decimales. Ejemplo: 1250,50.";
 
     private PriceInput() {}
 
-    static String suggestedSalePrice(double cost) {
+    public static String suggestedSalePrice(double cost) {
         BigDecimal suggested = BigDecimal.valueOf(cost).multiply(new BigDecimal("1.5"));
         return suggested.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
-    static double parse(String text) {
+    public static double parse(String text) {
         String normalized = text.trim().replace(',', '.');
         if (!normalized.matches("[0-9]+([.][0-9]{1,2})?")) {
             throw new NumberFormatException("Ingresá un importe con hasta dos decimales");

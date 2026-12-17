@@ -85,12 +85,13 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ## Mostrador e interfaz
 
 - [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer.
-- [ ] **Equilibrar consulta y administración en el inicio.** Dejar el lector listo al abrir y mostrar automáticamente el nombre y el precio de venta en grande al escanear. Dar espacio al resultado y a la búsqueda manual. El campo del lector debe ocupar solo lo que necesita. Mantener «Administrar» visible desde el inicio y cómodo de usar.
-- [ ] **Mantener el lector para consultar y cargar productos.** Permitir también consultar por código escrito o por nombre. Después de cada consulta, recuperar el foco para el siguiente escaneo. Ante un código desconocido, quitar el precio anterior y mostrar un mensaje claro.
+- [x] **Equilibrar consulta y administración en el inicio.** JavaFX abre en el mostrador con foco en el código, nombre y precio grandes en el resultado y «Administrar» visible. Se revisó la presentación normal y angosta.
+- [x] **Consultar precios por código y nombre en la misma pantalla.** Se cotejaron los 160 productos de una copia. La consulta devuelve el foco al código y limpia el resultado previo si el código es desconocido o falla la lectura.
+- [x] **Organizar las clases de `view`.** El escritorio, la consola y la lectura de importes tienen paquetes propios. `view.Main` sigue siendo el punto de entrada.
 - [ ] **Decidir si la búsqueda por nombre debe encontrar «caño» al escribir «cano».** Si se adopta esa búsqueda, habilitar la prueba de regresión correspondiente.
 - [ ] **Eliminar todos los popups.** Hacer las búsquedas, listas, altas, ediciones, selecciones, confirmaciones y mensajes de error dentro de una misma ventana. Comprobar que se pueda cancelar y volver a escanear sin perderse en la navegación.
 - [ ] **Achicar `MainApp` después de mover las pantallas.** Separar la consulta, la edición de productos y la actualización de precios en componentes JavaFX chicos cuando cada pantalla pueda entenderse por sí sola.
-- [ ] **Distinguir un producto sin precio de un código desconocido.** Al escanear un artículo existente con precio cero o vacío, mostrar «Precio sin asignar». Probarlo con «interruptor x2 negro o blanco», que figura con $0.
+- [x] **Distinguir un producto sin precio de un código desconocido.** Se verificó «Precio sin asignar» con «interruptor x2 negro o blanco», que figura con $0.
 - [ ] **Retirar el stock del uso diario.** Quitar cantidades, altas con stock inicial y acciones de entrada y salida. Si un artículo se agota, conservar el último precio registrado. Marcelo prescinde de estados «disponible», «agotado» o «pedido».
 - [ ] **Eliminar el monto total del inventario** y las estadísticas que dependen del stock.
 - [ ] **Mejorar la sección de resumen.** Decidir qué información merece ese espacio según lo que Marcelo y su padre consultan, y cómo integrarla con el nuevo inicio.

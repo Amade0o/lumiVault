@@ -1,6 +1,8 @@
 package view;
 
 import javafx.application.Application;
+import view.console.ConsoleApp;
+import view.desktop.MainApp;
 import database.DatabaseConnection;
 import java.io.IOException;
 import java.sql.SQLException;

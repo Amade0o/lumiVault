@@ -1,5 +1,6 @@
-package view;
+package view.console;
 
+import view.input.PriceInput;
 import controller.Controller;
 import controller.CommandType;
 import model.factory.ProductFactory;

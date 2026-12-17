@@ -1,0 +1,132 @@
+.app-bar {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent -fx-bg-tertiary transparent;
+    -fx-padding: 14 24;
+}
+.label.app-brand {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.button.app-navigation, .button.counter-action, .toggle-button.counter-mode {
+    -fx-min-width: -1;
+    -fx-pref-width: -1;
+    -fx-max-width: -1;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 9 15;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-effect: null;
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+}
+.button.app-navigation {
+    -fx-background-color: #edf2e9;
+    -fx-text-fill: -fx-green-primary;
+}
+.button.counter-action {
+    -fx-background-color: -fx-green-primary;
+    -fx-text-fill: white;
+}
+.button.app-navigation:hover { -fx-background-color: #e0ead9; }
+.button.counter-action:hover { -fx-background-color: -fx-green-hover; }
+.button.app-navigation:focused, .button.counter-action:focused, .toggle-button.counter-mode:focused {
+    -fx-border-color: -fx-green-light;
+}
+.counter-mode-selector {
+    -fx-background-color: #e5ebe2;
+    -fx-background-radius: 100px;
+    -fx-border-color: #c6d2c0;
+    -fx-border-radius: 100px;
+    -fx-padding: 3px;
+}
+.counter-mode-thumb {
+    -fx-background-color: -fx-green-primary;
+    -fx-background-radius: 100px;
+}
+.toggle-button.counter-mode {
+    -fx-min-width: 116px;
+    -fx-pref-width: 116px;
+    -fx-max-width: 116px;
+    -fx-background-color: transparent;
+    -fx-background-radius: 100px;
+    -fx-border-radius: 100px;
+    -fx-text-fill: -fx-green-primary;
+}
+.toggle-button.counter-mode:hover {
+    -fx-text-fill: -fx-green-pressed;
+}
+.toggle-button.counter-mode:selected {
+    -fx-text-fill: white;
+}
+.label.app-warning {
+    -fx-padding: 8 24;
+    -fx-background-color: #fff1dc;
+    -fx-text-fill: #753711;
+    -fx-font-weight: bold;
+}
+.scroll-pane.counter-scroll, .counter-content {
+    -fx-background-color: -fx-bg-primary;
+}
+.counter-content {
+    -fx-padding: 26 22;
+}
+.counter { -fx-spacing: 18; }
+.label.counter-heading {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.counter-form, .counter-result {
+    -fx-padding: 18;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+}
+.counter-form {
+    -fx-background-color: white;
+    -fx-border-color: -fx-bg-tertiary;
+}
+.label.counter-field-label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-primary;
+}
+.counter .text-field {
+    -fx-pref-height: 46px;
+    -fx-font-size: 17px;
+    -fx-prompt-text-fill: #595959;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-border-color: #c7cbc4;
+    -fx-border-width: 2px;
+}
+.counter .text-field:focused {
+    -fx-border-color: -fx-green-light;
+    -fx-effect: null;
+}
+.counter-result {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-border-color: -fx-green-primary -fx-bg-tertiary -fx-bg-tertiary -fx-bg-tertiary;
+    -fx-border-width: 3px 1px 1px 1px;
+}
+.label.counter-product { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
+.label.counter-price { -fx-font-size: 40px; -fx-font-weight: bold; -fx-text-fill: -fx-green-primary; }
+.label.counter-status { -fx-font-size: 16px; -fx-text-fill: #595959; }
+.counter .list-view { -fx-background-color: white; -fx-border-color: -fx-bg-tertiary; }
+.label.counter-match { -fx-padding: 7 2; -fx-font-size: 16px; }
+.counter .list-cell:filled:selected { -fx-background-color: #e5eddf; }
+
+.counter-content:compact { -fx-padding: 12 14; }
+.counter-content:compact .counter { -fx-spacing: 10; }
+.counter-content:compact .counter-heading { -fx-font-size: 24px; }
+.counter-content:compact .counter-form { -fx-padding: 12; -fx-spacing: 6; }
+.counter-content:compact .counter-result { -fx-padding: 12; -fx-spacing: 4; }
+.counter-content:compact .text-field { -fx-pref-height: 40px; -fx-font-size: 16px; }
+.counter-content:compact .counter-product { -fx-font-size: 20px; }
+.counter-content:compact .counter-price { -fx-font-size: 32px; }
+.counter-content:compact .counter-status { -fx-font-size: 14px; }
+.counter-content:compact .counter-action, .counter-content:compact .counter-mode { -fx-padding: 6 10; }

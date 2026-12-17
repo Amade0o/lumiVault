@@ -15,3 +15,15 @@ Estos resultados sirven para revisar cambios con `./gradlew test`. Las pruebas a
 | Restaura un respaldo después de confirmar un precio | El catálogo restaurado contiene el último precio confirmado al hacer el respaldo, incluso con otra conexión abierta. Si falla el respaldo, el catálogo sigue disponible y hay un aviso. |
 
 La prueba en el mostrador incluye el lector físico, el foco de la ventana, la legibilidad del precio y el acceso directo en Windows con la cuenta habitual. Los casos automatizados de consulta ejercitan la misma búsqueda que usa la pantalla.
+
+## Checklist manual del mostrador
+
+Usar una copia del catálogo para las pruebas que guardan datos.
+
+- [ ] Abrir la aplicación. Escanear dos productos seguidos sin tocar el mouse. Verificar el nombre y el precio de cada uno y que el campo quede listo para el siguiente.
+- [ ] Escribir a mano un código con cero inicial. Probar con Enter y con «Buscar». Verificar que aparezca el producto correcto.
+- [ ] Después de un producto conocido, consultar un código inventado. Debe aparecer el aviso y desaparecer el precio anterior. Escanear luego un código válido.
+- [ ] Consultar el código `7798130022094` en la copia recibida. Debe aparecer «interruptor x2 negro o blanco» con «Precio sin asignar».
+- [ ] Alternar entre «Por código» y «Por nombre». Las dos opciones deben quedar visibles y solo la activa debe quedar en verde oscuro. Buscar un fragmento de nombre, elegir un resultado con «Ver precio» o con el teclado y comprobar que se active «Por código» para el siguiente escaneo. Probar también una búsqueda sin resultados y volver con Escape o «Por código».
+- [ ] Entrar en «Administrar». En la copia, escanear un código durante un alta, probar un cambio de precio y volver al mostrador. Consultar el producto y verificar el precio guardado y el foco del lector.
+- [ ] Achicar y maximizar la ventana en el equipo del local. Probar un nombre largo y verificar que los botones, el resultado y la navegación sigan accesibles. Hacer una pasada con el escalado habitual de Windows.
