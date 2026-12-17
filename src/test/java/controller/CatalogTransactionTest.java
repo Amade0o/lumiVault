@@ -161,6 +161,31 @@ class CatalogTransactionTest {
     }
 
     @Test
+    void saleOnlyEditsKeepCostAndHistoryConsistent() throws SQLException {
+        Controller controller = new Controller();
+        new AddCategoryCommand(category).execute();
+        new AddProductCommand(product).execute();
+        int history = productHistoryCount();
+
+        reject("INSERT ON movimiento");
+        assertRejected(() -> controller.updateSalePrice(product, 5.50));
+        assertEquals(1, value("SELECT count(*) FROM producto WHERE precio_costo = 10 AND precio_venta = 25"));
+        assertEquals(history, productHistoryCount());
+
+        allowWrites();
+        controller.updateSalePrice(product, 5.50);
+        Product saved = controller.findProductById(product.getId()).orElseThrow();
+        assertEquals(10, saved.getCostPrice());
+        assertEquals(5.50, saved.getSalePrice());
+        assertEquals(product.getStockQuantity(), saved.getStockQuantity());
+        assertEquals(category.getId(), saved.getCategory().getId());
+        assertEquals(history + 1, productHistoryCount());
+
+        controller.updateSalePrice(product, 5.50);
+        assertEquals(history + 1, productHistoryCount());
+    }
+
+    @Test
     void categoryTransferRollsBackIfDeletionFails() throws SQLException {
         Category destination = new Category(0, "Otros");
         new AddCategoryCommand(category).execute();

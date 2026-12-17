@@ -1,0 +1,55 @@
+.products-header, .products-list, .products-editor-body, .products-editor-footer {
+    -fx-padding: 12 20;
+}
+.label.products-heading {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+}
+.products-view .text-field {
+    -fx-font-size: 16px;
+    -fx-prompt-text-fill: #595959;
+}
+.products-view .table-view {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-border-color: -fx-bg-tertiary;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.products-view .table-cell {
+    -fx-padding: 7 8;
+}
+.products-view .table-row-cell:filled:selected {
+    -fx-background-color: #e0ead9;
+}
+.products-view .table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: -fx-text-primary;
+}
+.button.products-action {
+    -fx-min-width: -2;
+    -fx-pref-width: -1;
+    -fx-max-width: -1;
+    -fx-padding: 7 12;
+    -fx-effect: null;
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+}
+.button.products-secondary {
+    -fx-background-color: #edf2e9;
+    -fx-text-fill: -fx-green-primary;
+}
+.button.products-secondary:hover {
+    -fx-background-color: #e0ead9;
+}
+.products-editor {
+    -fx-background-color: -fx-bg-secondary;
+    -fx-border-color: -fx-bg-tertiary;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 14;
+}
+.products-editor .products-heading { -fx-font-size: 21px; }
+.label.products-detail { -fx-text-fill: #595959; }
+.label.products-error {
+    -fx-text-fill: #9d2620;
+    -fx-font-weight: bold;
+}

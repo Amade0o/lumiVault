@@ -25,5 +25,14 @@ Usar una copia del catálogo para las pruebas que guardan datos.
 - [ ] Después de un producto conocido, consultar un código inventado. Debe aparecer el aviso y desaparecer el precio anterior. Escanear luego un código válido.
 - [ ] Consultar el código `7798130022094` en la copia recibida. Debe aparecer «interruptor x2 negro o blanco» con «Precio sin asignar».
 - [ ] Alternar entre «Por código» y «Por nombre». Las dos opciones deben quedar visibles y solo la activa debe quedar en verde oscuro. Buscar un fragmento de nombre, elegir un resultado con «Ver precio» o con el teclado y comprobar que se active «Por código» para el siguiente escaneo. Probar también una búsqueda sin resultados y volver con Escape o «Por código».
-- [ ] Entrar en «Administrar». En la copia, escanear un código durante un alta, probar un cambio de precio y volver al mostrador. Consultar el producto y verificar el precio guardado y el foco del lector.
+- [ ] Entrar en «Administrar». En la copia, escanear un código durante un alta y probar un cambio de precio. Usar «Volver al mostrador» arriba a la derecha. Consultar el producto y verificar el precio guardado y el foco del lector.
 - [ ] Achicar y maximizar la ventana en el equipo del local. Probar un nombre largo y verificar que los botones, el resultado y la navegación sigan accesibles. Hacer una pasada con el escalado habitual de Windows.
+
+## Checklist manual de Productos
+
+Usar una copia del catálogo para cambiar precios.
+
+- [ ] Abrir Administración › Productos. Buscar parte de un nombre y, por separado, escanear un código con cero inicial. Confirmar que el listado muestre el artículo esperado.
+- [ ] Elegir «Editar precio». Comprobar el nombre, el código y el precio actual. Escribir un importe, cancelar y revisar que se conserve el precio anterior.
+- [ ] Probar un importe inválido y luego guardar uno válido con coma. Comprobar que el aviso quede en la misma ventana y que el precio guardado aparezca en el listado y en el mostrador.
+- [ ] Volver a abrir el programa y consultar el producto editado. Verificar que conserve el precio. En una ventana angosta, comprobar que «Guardar precio» y «Cancelar» sigan accesibles.

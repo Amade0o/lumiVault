@@ -17,9 +17,9 @@ import java.time.LocalDateTime;
  */
 public class UpdatePriceCommand implements Command {
     
-    private Product product;
-    private double newCostPrice;
-    private double newSalePrice;
+    private final Product product;
+    private final Double newCostPrice;
+    private final double newSalePrice;
     
     /**
      * Creates a new UpdatePriceCommand.
@@ -29,6 +29,14 @@ public class UpdatePriceCommand implements Command {
      * @param newSalePrice The new sale price
      */
     public UpdatePriceCommand(Product product, double newCostPrice, double newSalePrice) {
+        this(product, Double.valueOf(newCostPrice), newSalePrice);
+    }
+
+    public UpdatePriceCommand(Product product, double newSalePrice) {
+        this(product, null, newSalePrice);
+    }
+
+    private UpdatePriceCommand(Product product, Double newCostPrice, double newSalePrice) {
         this.product = product;
         this.newCostPrice = newCostPrice;
         this.newSalePrice = newSalePrice;
@@ -73,6 +81,9 @@ public class UpdatePriceCommand implements Command {
 
     private void savePricesAndHistory(Connection connection) throws SQLException {
         PreviousPrices previous = readPreviousPrices(connection);
+        if (newCostPrice == null && newSalePrice == previous.sale()) {
+            return;
+        }
         updateProductPrices(connection);
         recordPriceChangeMovement(connection, previous);
     }
@@ -81,16 +92,16 @@ public class UpdatePriceCommand implements Command {
      * Validates that prices are positive.
      */
     private void validatePrices() throws SQLException {
-        if (!Double.isFinite(newCostPrice) || !Double.isFinite(newSalePrice)) {
+        if (!Double.isFinite(newSalePrice) || (newCostPrice != null && !Double.isFinite(newCostPrice))) {
             throw new SQLException("Los precios de costo y venta deben ser números finitos");
         }
-        if (newCostPrice < 0) {
+        if (newCostPrice != null && newCostPrice < 0) {
             throw new SQLException("El precio de costo no puede ser negativo");
         }
         if (newSalePrice < 0) {
             throw new SQLException("El precio de venta no puede ser negativo");
         }
-        if (newSalePrice < newCostPrice) {
+        if (newCostPrice != null && newSalePrice < newCostPrice) {
             throw new SQLException("El precio de venta no puede ser menor que el precio de costo");
         }
     }
@@ -116,17 +127,19 @@ public class UpdatePriceCommand implements Command {
      * Updates the product prices in the database.
      */
     private void updateProductPrices(Connection connection) throws SQLException {
-        String updateSql = """
-            UPDATE producto 
-            SET precio_costo = ?, precio_venta = ? 
-            WHERE id_producto = ?
-            """;
-        
+        String updateSql = newCostPrice == null
+            ? "UPDATE producto SET precio_venta = ? WHERE id_producto = ?"
+            : "UPDATE producto SET precio_venta = ?, precio_costo = ? WHERE id_producto = ?";
+
         try (PreparedStatement statement = connection.prepareStatement(updateSql)) {
-            statement.setDouble(1, newCostPrice);
-            statement.setDouble(2, newSalePrice);
-            statement.setString(3, product.getId());
-            
+            statement.setDouble(1, newSalePrice);
+            if (newCostPrice == null) {
+                statement.setString(2, product.getId());
+            } else {
+                statement.setDouble(2, newCostPrice);
+                statement.setString(3, product.getId());
+            }
+
             int rowsAffected = statement.executeUpdate();
             if (rowsAffected == 0) {
                 throw new SQLException("No se pudo actualizar el precio del producto");
@@ -149,10 +162,10 @@ public class UpdatePriceCommand implements Command {
             statement.setInt(3, 0);
             statement.setString(4, LocalDateTime.now().toString());
             
-            String observations = String.format(
-                "Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
-                previous.cost(), newCostPrice, previous.sale(), newSalePrice
-            );
+            String observations = newCostPrice == null
+                ? String.format("Actualización de precio de venta: $%.2f → $%.2f", previous.sale(), newSalePrice)
+                : String.format("Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
+                    previous.cost(), newCostPrice, previous.sale(), newSalePrice);
             statement.setString(5, observations);
             
             statement.executeUpdate();

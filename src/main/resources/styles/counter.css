@@ -1,7 +1,7 @@
 .app-bar {
     -fx-background-color: white;
     -fx-border-color: transparent transparent -fx-bg-tertiary transparent;
-    -fx-padding: 14 24;
+    -fx-padding: 14 16;
 }
 .label.app-brand {
     -fx-font-size: 22px;
@@ -24,6 +24,8 @@
     -fx-scale-y: 1;
 }
 .button.app-navigation {
+    -fx-min-width: -2;
+    -fx-padding: 9 12;
     -fx-background-color: #edf2e9;
     -fx-text-fill: -fx-green-primary;
 }

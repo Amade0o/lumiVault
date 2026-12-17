@@ -66,6 +66,10 @@ public class Controller {
         command.execute();
     }
 
+    public void updateSalePrice(Product product, double newSalePrice) throws SQLException {
+        new UpdatePriceCommand(product, newSalePrice).execute();
+    }
+
     // ==================== QUERY METHODS ====================
     
     private static final String SELECT_PRODUCTS_SQL = """

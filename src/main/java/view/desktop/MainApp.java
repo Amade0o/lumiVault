@@ -77,7 +77,8 @@
                 
                 // Load CSS
                 String css = getClass().getResource("/styles/app.css").toExternalForm();
-                scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm());
+                scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm(),
+                    getClass().getResource("/styles/products.css").toExternalForm());
                 
                 // Configure stage
                 primaryStage.setTitle("LumiVault");
@@ -132,12 +133,7 @@
             navigation.getStyleClass().add("app-navigation");
             navigation.setOnAction(event -> {
                 if (mainLayout.getCenter() == counterScroll) {
-                    if (dashboardView == null) {
-                        dashboardView = scrollPage(createDashboard());
-                    }
-                    updateAllCharts();
-                    mainLayout.setCenter(dashboardView);
-                    navigation.setText("Volver al mostrador");
+                    showAdministration();
                 } else {
                     showCounter();
                 }
@@ -162,6 +158,15 @@
             ScrollPane scroll = new ScrollPane(content);
             scroll.setFitToWidth(true);
             return scroll;
+        }
+
+        private void showAdministration() {
+            if (dashboardView == null) {
+                dashboardView = scrollPage(createDashboard());
+            }
+            updateAllCharts();
+            mainLayout.setCenter(dashboardView);
+            navigation.setText("Volver al mostrador");
         }
 
         private void showCounter() {
@@ -342,12 +347,8 @@
          */
         private TilePane createPrimaryActionCards() {
             TilePane cards = cardTiles(310);
-            cards.getChildren().addAll(
-                createLargeActionCard("📦", "Gestión de Productos",
-                    "Agregar y editar productos del inventario", this::showProductManagement),
-                createLargeActionCard("🔍", "Buscar Productos",
-                    "Consultar por código o por nombre", this::showCounter)
-            );
+            cards.getChildren().add(createLargeActionCard("📦", "Gestión de Productos",
+                "Agregar y editar productos del inventario", this::showProductManagement));
             return cards;
         }
 
@@ -630,55 +631,13 @@
         }
         
         private void showProductManagement() {
-            Dialog<ButtonType> dialog = new Dialog<>();
-            dialog.setTitle("Gestión de Productos");
-            dialog.setHeaderText("Administrar Productos del Inventario");
-            
-            VBox content = new VBox(20);
-            content.setPadding(new Insets(30));
-            
-            Button addProdBtn = new Button("➕ Agregar Nuevo Producto");
-            addProdBtn.setMaxWidth(Double.MAX_VALUE);
-            addProdBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            addProdBtn.setOnAction(e -> {
-                addProduct();
-                dialog.close();
-            });
-            
-            Button updatePriceBtn = new Button("💰 Actualizar Precio de Producto");
-            updatePriceBtn.setMaxWidth(Double.MAX_VALUE);
-            updatePriceBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            updatePriceBtn.setOnAction(e -> {
-                updatePrice();
-                dialog.close();
-            });
-            
-            Button removeProdBtn = new Button("🗑️ Eliminar Producto");
-            removeProdBtn.setMaxWidth(Double.MAX_VALUE);
-            removeProdBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #d32f2f; -fx-text-fill: white; -fx-background-radius: 5px;");
-            removeProdBtn.setOnAction(e -> {
-                removeProduct();
-                dialog.close();
-            });
-            
-            Button listProdBtn = new Button("📋 Listar Todos los Productos");
-            listProdBtn.setMaxWidth(Double.MAX_VALUE);
-            listProdBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            listProdBtn.setOnAction(e -> {
-                listProducts();
-                dialog.close();
-            });
-            
-            content.getChildren().addAll(addProdBtn, updatePriceBtn, removeProdBtn, listProdBtn);
-            
-            dialog.getDialogPane().setContent(content);
-            dialog.getDialogPane().setMinWidth(750);
-            dialog.getDialogPane().setMinHeight(480);
-            dialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-            dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-            dialog.showAndWait();
+            ProductsView products = new ProductsView(controller, this::showAdministration,
+                this::addProduct, this::removeProduct,
+                product -> appendOutput("✓ Precio de venta guardado: " + product.getName()));
+            mainLayout.setCenter(products);
+            products.open();
         }
-        
+
         private void showStockManagement() {
             Dialog<ButtonType> dialog = new Dialog<>();
             dialog.setTitle("Movimientos de Stock");
@@ -894,90 +853,6 @@
             }
         }
 
-        private void listProducts() {
-            try {
-                List<Product> products = controller.getAllProducts();
-                if (products.isEmpty()) {
-                    showInfo("Productos", "No hay productos registrados.");
-                    return;
-                }
-                
-                // Create table dialog
-                Dialog<ButtonType> dialog = new Dialog<>();
-                dialog.setTitle("Lista de Productos");
-                dialog.setHeaderText("Todos los Productos del Inventario");
-                
-                // Create TableView
-                TableView<Product> table = new TableView<>();
-                table.setItems(javafx.collections.FXCollections.observableArrayList(products));
-                table.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
-                table.setFixedCellSize(35);
-                
-                // Define columns
-                TableColumn<Product, String> idCol = new TableColumn<>("ID");
-                idCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(cellData.getValue().getId()));
-                idCol.setPrefWidth(120);
-                idCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                TableColumn<Product, String> nameCol = new TableColumn<>("Nombre");
-                nameCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
-                nameCol.setPrefWidth(250);
-                nameCol.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                TableColumn<Product, Integer> stockCol = new TableColumn<>("Stock");
-                stockCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getStockQuantity()).asObject());
-                stockCol.setPrefWidth(90);
-                stockCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                TableColumn<Product, String> costCol = new TableColumn<>("Precio Costo");
-                costCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(
-                        String.format("$%.2f", cellData.getValue().getCostPrice())));
-                costCol.setPrefWidth(120);
-                costCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                TableColumn<Product, String> saleCol = new TableColumn<>("Precio Venta");
-                saleCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(
-                        String.format("$%.2f", cellData.getValue().getSalePrice())));
-                saleCol.setPrefWidth(120);
-                saleCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                TableColumn<Product, String> categoryCol = new TableColumn<>("Categoría");
-                categoryCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(
-                        cellData.getValue().getCategory() != null ? 
-                            cellData.getValue().getCategory().getName() : "Sin categoría"));
-                categoryCol.setPrefWidth(180);
-                categoryCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
-                
-                table.getColumns().addAll(idCol, nameCol, stockCol, costCol, saleCol, categoryCol);
-                
-                // Set table properties
-                table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-                table.setPrefHeight(500);
-                table.setPrefWidth(950);
-                
-                VBox content = new VBox(15);
-                content.setPadding(new Insets(15));
-                
-                Label summary = new Label("Total de productos: " + products.size());
-                summary.setStyle("-fx-font-weight: bold; -fx-font-size: 17px;");
-                
-                content.getChildren().addAll(summary, table);
-                
-                dialog.getDialogPane().setContent(content);
-                dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-                dialog.showAndWait();
-                
-            } catch (SQLException e) {
-                showError("Error", "No se pudieron listar los productos: " + e.getMessage());
-            }
-        }
-
         private void listCategories() {
             try {
                 List<Category> categories = controller.getAllCategories();
@@ -1031,66 +906,6 @@
                 
             } catch (SQLException e) {
                 showError("Error", "No se pudieron listar las categorías: " + e.getMessage());
-            }
-        }
-
-        private void updatePrice() {
-            String productId = getProductIdWithNameSearch(
-                "Actualizar Precio",
-                "Actualizar Precio de Producto",
-                "ID del producto (código de barras):"
-            );
-            
-            if (productId != null && !productId.trim().isEmpty()) {
-                // Dialog for new cost price
-                TextInputDialog costDialog = new TextInputDialog();
-                costDialog.setTitle("Precio de Costo");
-                costDialog.setHeaderText("Nuevo Precio de Costo");
-                costDialog.setContentText("Nuevo precio de costo:\n" + PriceInput.HINT);
-                costDialog.getDialogPane().setMinWidth(750);
-                costDialog.getDialogPane().setMinHeight(320);
-                costDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                costDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                costDialog.showAndWait().ifPresent(costStr -> {
-                    try {
-                        double newCostPrice = PriceInput.parse(costStr);
-
-                        // Dialog for new sale price
-                        TextInputDialog saleDialog = new TextInputDialog();
-                        saleDialog.setTitle("Precio de Venta");
-                        saleDialog.setHeaderText("Nuevo Precio de Venta");
-                        saleDialog.setContentText("Nuevo precio de venta:\n" + PriceInput.HINT);
-                        saleDialog.getDialogPane().setMinWidth(750);
-                        saleDialog.getDialogPane().setMinHeight(320);
-                        saleDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                        saleDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                        saleDialog.showAndWait().ifPresent(saleStr -> {
-                            try {
-                                double newSalePrice = PriceInput.parse(saleStr);
-
-                                // Create product object with ID
-                                Product product = new Product();
-                                product.setId(productId.trim());
-
-                                // Execute update price command
-                                controller.updatePrice(product, newCostPrice, newSalePrice);
-                                
-                                appendOutput(String.format("✓ Precios actualizados para producto ID %s: Costo=$%.2f, Venta=$%.2f",
-                                    productId.trim(), newCostPrice, newSalePrice));
-                                updateAllCharts();
-                            } catch (NumberFormatException e) {
-                                showError("Error", "Ingresá un precio de venta válido, mayor o igual a cero. " + PriceInput.HINT);
-                            } catch (SQLException e) {
-                                showError("Error", "No se pudo actualizar el precio: " + e.getMessage());
-                            }
-                        });
-
-                    } catch (NumberFormatException e) {
-                        showError("Error", "Ingresá un precio de costo válido, mayor o igual a cero. " + PriceInput.HINT);
-                    }
-                });
             }
         }
 
