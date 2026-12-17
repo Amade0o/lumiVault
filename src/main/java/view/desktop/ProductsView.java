@@ -5,6 +5,8 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.SortedList;
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -18,6 +20,8 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -27,12 +31,14 @@ import view.input.PriceInput;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.text.NumberFormat;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class ProductsView extends BorderPane {
+    private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
     private final Controller controller;
     private final Consumer<Product> onPriceSaved;
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-AR"));
@@ -41,24 +47,43 @@ final class ProductsView extends BorderPane {
     private final ObservableList<Product> visibleProducts = FXCollections.observableArrayList();
     private final TableView<Product> table = new TableView<>();
     private final Button edit = button("Editar precio");
-    private final VBox listing;
+    private final BorderPane workspace = new BorderPane();
+    private final VBox selection = new VBox(8);
+    private final Label selectedName = label("Ningún producto seleccionado", "products-selection-name");
+    private final Label selectedDetails = label("Elegí un producto de la lista para ver su precio y las acciones disponibles.", "products-detail");
+    private final Label selectedPrice = label("", "products-selection-price");
+    private final Label count = label("", "products-detail");
+    private final Label title = label("Gestión de productos", "products-heading");
+    private final Button addButton = button("+ Agregar producto");
     private List<Product> catalog = List.of();
 
-    ProductsView(Controller controller, Runnable back, Runnable add, Runnable remove,
+    ProductsView(Controller controller, Runnable back, Runnable add, Consumer<Product> remove,
                  Consumer<Product> onPriceSaved) {
         this.controller = controller;
         this.onPriceSaved = onPriceSaved;
         getStyleClass().add("products-view");
-        Label heading = label("Productos", "products-heading");
+
         Button backButton = button("Volver a Administración");
         backButton.getStyleClass().add("products-secondary");
         backButton.setOnAction(event -> back.run());
-        FlowPane header = new FlowPane(14, 8, heading, backButton);
-        header.setAlignment(Pos.CENTER_LEFT);
+        addButton.setId("products-add");
+        addButton.setAccessibleText("Agregar producto");
+        addButton.getStyleClass().add("products-add");
+        addButton.setOnAction(event -> {
+            add.run();
+            open();
+        });
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox titleBar = new HBox(12, title, spacer, addButton);
+        titleBar.setAlignment(Pos.CENTER_LEFT);
+        VBox header = new VBox(8, backButton, titleBar);
         header.getStyleClass().add("products-header");
         setTop(header);
 
         search.setId("products-search");
+        search.setAccessibleText("Buscar en el catálogo");
         search.setPromptText("Buscá por nombre o escaneá un código");
         search.textProperty().addListener((observable, previous, current) -> {
             message.setText("");
@@ -77,24 +102,73 @@ final class ProductsView extends BorderPane {
         edit.setId("products-edit");
         edit.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         edit.setOnAction(event -> showEditor(table.getSelectionModel().getSelectedItem()));
-        Button addButton = button("Agregar producto");
-        addButton.getStyleClass().add("products-secondary");
-        addButton.setOnAction(event -> {
-            add.run();
-            open();
-        });
         Button removeButton = button("Eliminar producto");
-        removeButton.getStyleClass().add("products-secondary");
+        removeButton.setId("products-remove");
+        removeButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        removeButton.getStyleClass().add("products-danger");
         removeButton.setOnAction(event -> {
-            remove.run();
+            Product productToRemove = table.getSelectionModel().getSelectedItem();
+            remove.accept(productToRemove);
             open();
+            table.getItems().stream().filter(product -> product.getId().equals(productToRemove.getId()))
+                .findFirst().ifPresent(table.getSelectionModel()::select);
         });
-        FlowPane actions = new FlowPane(8, 8, edit, addButton, removeButton);
+
+        FlowPane actions = new FlowPane(8, 8, edit, removeButton);
+        selectedName.setId("products-selection");
+        selectedPrice.setId("products-selected-price");
+        selection.getStyleClass().add("products-selection");
+        selection.setMaxHeight(Region.USE_PREF_SIZE);
+        BorderPane.setAlignment(selection, Pos.TOP_RIGHT);
+        selection.getChildren().addAll(selectedName, selectedDetails, selectedPrice, actions);
+        table.getSelectionModel().selectedItemProperty().addListener((observable, previous, product) ->
+            showSelection(product, actions));
+        showSelection(null, actions);
+
         message.setId("products-message");
         message.setWrapText(true);
-        listing = new VBox(10, search, table, actions, message);
+        message.visibleProperty().bind(message.textProperty().isNotEmpty());
+        message.managedProperty().bind(message.visibleProperty());
+        VBox listing = new VBox(8, search, count, table, message);
         listing.getStyleClass().add("products-list");
         VBox.setVgrow(table, Priority.ALWAYS);
+        workspace.getStyleClass().add("products-workspace");
+        workspace.setCenter(listing);
+        widthProperty().addListener((observable, previous, current) -> placeSelection(current.doubleValue()));
+        placeSelection(getWidth());
+    }
+
+    private void showSelection(Product product, FlowPane actions) {
+        boolean selected = product != null;
+        selectedName.setText(selected ? product.getName() : "Ningún producto seleccionado");
+        selectedDetails.setText(selected ? "Código " + product.getId() + " · " + categoryName(product)
+            : "Elegí un producto para editar su precio o eliminarlo.");
+        selectedPrice.setText(selected ? "Precio de venta  " + formatPrice(product.getSalePrice()) : "");
+        selectedPrice.setVisible(selected);
+        selectedPrice.setManaged(selected);
+        actions.setVisible(selected);
+        actions.setManaged(selected);
+        placeSelection(getWidth());
+    }
+
+    private void placeSelection(double width) {
+        pseudoClassStateChanged(COMPACT, width < 640);
+        title.setText(width < 640 ? "Productos" : "Gestión de productos");
+        boolean wide = width >= 850;
+        boolean show = wide || table.getSelectionModel().getSelectedItem() != null;
+        selection.setVisible(show);
+        selection.setManaged(show);
+        if (wide && workspace.getRight() != selection) {
+            workspace.setTop(null);
+            selection.setPrefWidth(262);
+            BorderPane.setMargin(selection, new Insets(0, 0, 0, 14));
+            workspace.setRight(selection);
+        } else if (!wide && workspace.getTop() != selection) {
+            workspace.setRight(null);
+            selection.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            BorderPane.setMargin(selection, new Insets(0, 0, 10, 0));
+            workspace.setTop(selection);
+        }
     }
 
     void open() {
@@ -113,16 +187,42 @@ final class ProductsView extends BorderPane {
     private void configureTable() {
         table.setId("products-table");
         table.setPrefHeight(340);
-        table.setMinHeight(80);
+        table.setMinHeight(65);
+        table.setFixedCellSize(54);
         SortedList<Product> sorted = new SortedList<>(visibleProducts);
         sorted.comparatorProperty().bind(table.comparatorProperty());
         table.setItems(sorted);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        TableColumn<Product, String> name = column("Producto", Product::getName, 110, 340);
-        TableColumn<Product, String> code = column("Código", Product::getId, 85, 180);
-        name.setCellFactory(ignored -> detailCell());
-        code.setCellFactory(ignored -> detailCell());
-        TableColumn<Product, Double> price = column("Venta", Product::getSalePrice, 102, 135);
+        table.getStyleClass().add("catalog-table");
+        TableColumn<Product, Product> name = column("Producto", Function.identity(), 140, 370);
+        name.setComparator(Comparator.comparing(Product::getName, String.CASE_INSENSITIVE_ORDER));
+        name.setCellFactory(ignored -> new TableCell<>() {
+            private final Label nameLabel = new Label();
+            private final Label codeLabel = new Label();
+            private final VBox detail = new VBox(2, nameLabel, codeLabel);
+
+            {
+                nameLabel.getStyleClass().add("products-row-name");
+                codeLabel.getStyleClass().add("products-row-code");
+            }
+
+            @Override
+            protected void updateItem(Product product, boolean empty) {
+                super.updateItem(product, empty);
+                if (empty || product == null) {
+                    setGraphic(null);
+                    setTooltip(null);
+                    return;
+                }
+                nameLabel.setText(product.getName());
+                codeLabel.setText(product.getId());
+                setGraphic(detail);
+                setTooltip(new Tooltip(product.getName() + "\nCódigo " + product.getId()));
+            }
+        });
+        TableColumn<Product, String> category = column("Categoría", ProductsView::categoryName, 103, 160);
+        TableColumn<Product, Double> price = column("Precio de venta", Product::getSalePrice, 114, 146);
+        price.getStyleClass().add("products-price-column");
         price.setCellFactory(ignored -> new TableCell<>() {
             @Override
             protected void updateItem(Double value, boolean empty) {
@@ -130,10 +230,12 @@ final class ProductsView extends BorderPane {
                 setText(empty || value == null ? null : formatPrice(value));
             }
         });
-        TableColumn<Product, String> category = column("Categoría", product -> product.getCategory() == null
-            ? "Sin categoría" : product.getCategory().getName(), 105, 170);
-        table.getColumns().setAll(List.of(name, code, price, category));
-        widthProperty().addListener((observable, previous, current) -> category.setVisible(current.doubleValue() >= 610));
+        table.getColumns().setAll(List.of(name, category, price));
+        widthProperty().addListener((observable, previous, current) -> {
+            boolean compact = current.doubleValue() < 640;
+            category.setVisible(!compact);
+            price.setText(compact ? "Venta" : "Precio de venta");
+        });
         table.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER && table.getSelectionModel().getSelectedItem() != null) {
                 edit.fire();
@@ -151,6 +253,10 @@ final class ProductsView extends BorderPane {
             visibleProducts.setAll(controller.searchProducts(catalog, query));
         }
         table.getSelectionModel().clearSelection();
+        int shown = visibleProducts.size();
+        count.setText(query.isEmpty()
+            ? (shown == 1 ? "1 producto" : shown + " productos")
+            : shown + " de " + catalog.size() + " productos");
         table.setPlaceholder(new Label(catalog.isEmpty() ? "No hay productos para mostrar." : "No se encontraron productos."));
     }
 
@@ -194,6 +300,8 @@ final class ProductsView extends BorderPane {
         content.getStyleClass().add("products-editor-body");
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
+        addButton.setVisible(false);
+        addButton.setManaged(false);
         setCenter(scroll);
         setBottom(footer);
         price.requestFocus();
@@ -222,7 +330,9 @@ final class ProductsView extends BorderPane {
 
     private void showList(Product selected) {
         setBottom(null);
-        setCenter(listing);
+        addButton.setVisible(true);
+        addButton.setManaged(true);
+        setCenter(workspace);
         if (selected != null) {
             table.getSelectionModel().select(selected);
             table.scrollTo(selected);
@@ -249,15 +359,8 @@ final class ProductsView extends BorderPane {
         return button;
     }
 
-    private static TableCell<Product, String> detailCell() {
-        return new TableCell<>() {
-            @Override
-            protected void updateItem(String value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty ? null : value);
-                setTooltip(empty || value == null ? null : new Tooltip(value));
-            }
-        };
+    private static String categoryName(Product product) {
+        return product.getCategory() == null ? "Sin categoría" : product.getCategory().getName();
     }
 
     private static Label label(String text, String style) {

@@ -78,7 +78,8 @@
                 // Load CSS
                 String css = getClass().getResource("/styles/app.css").toExternalForm();
                 scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm(),
-                    getClass().getResource("/styles/products.css").toExternalForm());
+                    getClass().getResource("/styles/products.css").toExternalForm(),
+                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
                 
                 // Configure stage
                 primaryStage.setTitle("LumiVault");
@@ -900,6 +901,8 @@
                 
                 content.getChildren().addAll(summary, table);
                 
+                dialog.getDialogPane().getStylesheets().add(
+                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
                 dialog.getDialogPane().setContent(content);
                 dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
                 dialog.showAndWait();
@@ -993,34 +996,26 @@
             }
         }
 
-        private void removeProduct() {
-            String productId = getProductIdWithNameSearch(
-                "Eliminar Producto",
-                "Eliminar Producto del Inventario",
-                "ID del producto (código de barras):"
-            );
-            
-            if (productId != null && !productId.trim().isEmpty()) {
-                // Confirmation dialog
-                Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
-                confirmAlert.setTitle("Confirmar Eliminación");
-                confirmAlert.setHeaderText("¿Está seguro que desea eliminar este producto?");
-                confirmAlert.setContentText("ID: " + productId.trim() + "\n\nEsta acción no se puede deshacer.");
-                confirmAlert.getDialogPane().setMinWidth(700);
-                confirmAlert.getDialogPane().setMinHeight(300);
-                confirmAlert.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
+        private void removeProduct(Product product) {
+            ButtonType delete = new ButtonType("Eliminar producto", ButtonBar.ButtonData.OK_DONE);
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                "Código " + product.getId() + "\nEsta acción no se puede deshacer.", delete, ButtonType.CANCEL);
+            confirmation.setTitle("Confirmar eliminación");
+            confirmation.setHeaderText("¿Eliminar «" + product.getName() + "»?");
+            confirmation.getDialogPane().setMinWidth(360);
+            Button cancel = (Button) confirmation.getDialogPane().lookupButton(ButtonType.CANCEL);
+            ((Button) confirmation.getDialogPane().lookupButton(delete)).setDefaultButton(false);
+            cancel.setDefaultButton(true);
+            if (confirmation.showAndWait().filter(delete::equals).isEmpty()) {
+                return;
+            }
 
-                confirmAlert.showAndWait().ifPresent(response -> {
-                    if (response == ButtonType.OK) {
-                        try {
-                            controller.executeCommand(CommandType.REMOVE_PRODUCT, productId.trim());
-                            appendOutput("✓ Producto eliminado: " + productId.trim());
-                            updateAllCharts();
-                        } catch (SQLException e) {
-                            showError("Error", "No se pudo eliminar el producto: " + e.getMessage());
-                        }
-                    }
-                });
+            try {
+                controller.executeCommand(CommandType.REMOVE_PRODUCT, product.getId());
+                appendOutput("✓ Producto eliminado: " + product.getId());
+                updateAllCharts();
+            } catch (SQLException failure) {
+                showError("Error", "No se pudo eliminar el producto: " + failure.getMessage());
             }
         }
 
@@ -1083,6 +1078,8 @@
                     countLabel
                 );
                 
+                dialog.getDialogPane().getStylesheets().add(
+                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
                 dialog.getDialogPane().setContent(content);
                 
                 // Add buttons
@@ -1352,6 +1349,8 @@
                     table
                 );
                 
+                dialog.getDialogPane().getStylesheets().add(
+                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
                 dialog.getDialogPane().setContent(content);
                 
                 // Add buttons
