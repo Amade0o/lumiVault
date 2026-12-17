@@ -1,9 +1,7 @@
     package view.desktop;
 
-    import view.input.PriceInput;
     import controller.Controller;
     import controller.CommandType;
-    import model.factory.ProductFactory;
     import database.DatabaseConnection;
     import javafx.application.Application;
     import javafx.application.Platform;
@@ -24,7 +22,6 @@
 
     import java.sql.SQLException;
     import java.util.List;
-    import java.util.Optional;
     import java.io.InputStream;
 
     /**
@@ -633,8 +630,7 @@
         
         private void showProductManagement() {
             ProductsView products = new ProductsView(controller, this::showAdministration,
-                this::addProduct, this::removeProduct,
-                product -> appendOutput("✓ Precio de venta guardado: " + product.getName()));
+                activity -> appendOutput("✓ " + activity));
             mainLayout.setCenter(products);
             products.open();
         }
@@ -715,145 +711,6 @@
             });
         }
 
-        private Optional<Category> chooseProductCategory(List<Category> categories) {
-            ComboBox<Category> selector = new ComboBox<>();
-            selector.getItems().addAll(categories);
-            selector.setPromptText("Seleccioná una categoría");
-            selector.setMaxWidth(Double.MAX_VALUE);
-
-            Dialog<Category> dialog = new Dialog<>();
-            dialog.setTitle("Seleccionar Categoría");
-            dialog.setHeaderText("Categoría del Producto");
-            DialogPane pane = dialog.getDialogPane();
-            pane.setMinSize(750, 320);
-            pane.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-            StackPane content = new StackPane(selector);
-            content.setPadding(new Insets(24));
-            pane.setContent(content);
-            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-            pane.lookupButton(ButtonType.OK).disableProperty().bind(selector.valueProperty().isNull());
-            dialog.setResultConverter(button -> button == ButtonType.OK ? selector.getValue() : null);
-            return dialog.showAndWait();
-        }
-
-        private void addProduct() {
-            try {
-                // Get available categories first
-                List<Category> categories = controller.getAllCategories();
-                if (categories.isEmpty()) {
-                    showError("Error", "No hay categorías disponibles. Por favor crea una categoría primero.");
-                    return;
-                }
-
-                // Dialog for product ID
-                TextInputDialog idDialog = new TextInputDialog();
-                idDialog.setTitle("Agregar Producto");
-                idDialog.setHeaderText("Nuevo Producto");
-                idDialog.setContentText("ID del producto (código de barras):");
-                idDialog.getDialogPane().setMinWidth(750);
-                idDialog.getDialogPane().setMinHeight(320);
-                idDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                idDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                idDialog.showAndWait().ifPresent(productId -> {
-                    if (!productId.trim().isEmpty()) {
-                        // Dialog for product name
-                        TextInputDialog nameDialog = new TextInputDialog();
-                        nameDialog.setTitle("Agregar Producto");
-                        nameDialog.setHeaderText("Nuevo Producto");
-                        nameDialog.setContentText("Nombre del producto:");
-                        nameDialog.getDialogPane().setMinWidth(750);
-                        nameDialog.getDialogPane().setMinHeight(320);
-                        nameDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                        nameDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                        nameDialog.showAndWait().ifPresent(name -> {
-                            if (!name.trim().isEmpty()) {
-                                // Dialog for cost price
-                                TextInputDialog costDialog = new TextInputDialog("0.0");
-                                costDialog.setTitle("Precio de Costo");
-                                costDialog.setHeaderText("Precio de Costo");
-                                costDialog.setContentText("Precio de costo:\n" + PriceInput.HINT);
-                                costDialog.getDialogPane().setMinWidth(750);
-                                costDialog.getDialogPane().setMinHeight(320);
-                                costDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                                costDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                                costDialog.showAndWait().ifPresent(costStr -> {
-                                    try {
-                                        double costPrice = PriceInput.parse(costStr);
-
-                                        // Dialog for sale price
-                                        TextInputDialog saleDialog = new TextInputDialog(PriceInput.suggestedSalePrice(costPrice));
-                                        saleDialog.setTitle("Precio de Venta");
-                                        saleDialog.setHeaderText("Precio de Venta");
-                                        saleDialog.setContentText("Precio de venta:\n" + PriceInput.HINT);
-                                        saleDialog.getDialogPane().setMinWidth(750);
-                                        saleDialog.getDialogPane().setMinHeight(320);
-                                        saleDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                                        saleDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                                        saleDialog.showAndWait().ifPresent(saleStr -> {
-                                            try {
-                                                double salePrice = PriceInput.parse(saleStr);
-
-                                                // Dialog for initial stock
-                                                TextInputDialog stockDialog = new TextInputDialog("0");
-                                                stockDialog.setTitle("Stock Inicial");
-                                                stockDialog.setHeaderText("Stock Inicial");
-                                                stockDialog.setContentText("Cantidad inicial en stock:");
-                                                stockDialog.getDialogPane().setMinWidth(750);
-                                                stockDialog.getDialogPane().setMinHeight(320);
-                                                stockDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                                                stockDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                                                stockDialog.showAndWait().ifPresent(stockStr -> {
-                                                    try {
-                                                        int stock = Integer.parseInt(stockStr.trim());
-
-                                                        chooseProductCategory(categories).ifPresent(category -> {
-                                                            try {
-                                                                Product product = ProductFactory.createProduct(name.trim(), costPrice, salePrice, stock, category);
-                                                                product.setId(productId.trim()); // Set the barcode ID
-                                                                controller.executeCommand(CommandType.ADD_PRODUCT, product);
-                                                                appendOutput("✓ Producto creado: " + name.trim() +
-                                                                    " (ID: " + productId.trim() + ", Categoría: " + category.getName() + ")");
-                                                                updateAllCharts();
-                                                            } catch (SQLException e) {
-                                                                String errorMsg = e.getMessage().contains("already exists")
-                                                                    ? "Ya existe un producto con el nombre '" + name.trim() + "' o el ID '" + productId.trim() + "'"
-                                                                    : "No se pudo crear el producto: " + e.getMessage();
-                                                                showError("Error", errorMsg);
-                                                            }
-                                                        });
-
-                                                    } catch (NumberFormatException e) {
-                                                        showError("Error", "Stock debe ser un número entero válido.");
-                                                    }
-                                                });
-
-                                            } catch (NumberFormatException e) {
-                                                showError("Error", "Ingresá un precio de venta válido, mayor o igual a cero. " + PriceInput.HINT);
-                                            }
-                                        });
-
-                                    } catch (NumberFormatException e) {
-                                        showError("Error", "Ingresá un precio de costo válido, mayor o igual a cero. " + PriceInput.HINT);
-                                    }
-                                });
-                            }
-                        });
-
-                    } else {
-                        showError("Error", "ID no puede estar vacío.");
-                    }
-                });
-
-            } catch (SQLException e) {
-                showError("Error", "Error al obtener categorías: " + e.getMessage());
-            }
-        }
-
         private void listCategories() {
             try {
                 List<Category> categories = controller.getAllCategories();
@@ -870,21 +727,18 @@
                 // Create TableView
                 TableView<Category> table = new TableView<>();
                 table.setItems(javafx.collections.FXCollections.observableArrayList(categories));
-                table.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
-                table.setFixedCellSize(35);
+                table.getStyleClass().add("catalog-table");
                 
                 // Define columns
                 TableColumn<Category, Integer> idCol = new TableColumn<>("ID");
                 idCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getId()).asObject());
                 idCol.setPrefWidth(100);
-                idCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
                 
                 TableColumn<Category, String> nameCol = new TableColumn<>("Nombre");
                 nameCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
                 nameCol.setPrefWidth(450);
-                nameCol.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
                 
                 table.getColumns().addAll(idCol, nameCol);
                 
@@ -996,29 +850,6 @@
             }
         }
 
-        private void removeProduct(Product product) {
-            ButtonType delete = new ButtonType("Eliminar producto", ButtonBar.ButtonData.OK_DONE);
-            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-                "Código " + product.getId() + "\nEsta acción no se puede deshacer.", delete, ButtonType.CANCEL);
-            confirmation.setTitle("Confirmar eliminación");
-            confirmation.setHeaderText("¿Eliminar «" + product.getName() + "»?");
-            confirmation.getDialogPane().setMinWidth(360);
-            Button cancel = (Button) confirmation.getDialogPane().lookupButton(ButtonType.CANCEL);
-            ((Button) confirmation.getDialogPane().lookupButton(delete)).setDefaultButton(false);
-            cancel.setDefaultButton(true);
-            if (confirmation.showAndWait().filter(delete::equals).isEmpty()) {
-                return;
-            }
-
-            try {
-                controller.executeCommand(CommandType.REMOVE_PRODUCT, product.getId());
-                appendOutput("✓ Producto eliminado: " + product.getId());
-                updateAllCharts();
-            } catch (SQLException failure) {
-                showError("Error", "No se pudo eliminar el producto: " + failure.getMessage());
-            }
-        }
-
         private void removeCategory() {
             try {
                 // Get all categories
@@ -1040,21 +871,18 @@
                 TableView<Category> table = new TableView<>();
                 table.setPrefHeight(400);
                 table.setPrefWidth(650);
-                table.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
-                table.setFixedCellSize(35);
+                table.getStyleClass().add("catalog-table");
                 
                 // Define columns
                 TableColumn<Category, Integer> idCol = new TableColumn<>("ID");
                 idCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getId()).asObject());
                 idCol.setPrefWidth(100);
-                idCol.setStyle("-fx-alignment: CENTER; -fx-font-size: 15px; -fx-font-weight: bold;");
                 
                 TableColumn<Category, String> nameCol = new TableColumn<>("Nombre");
                 nameCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
                 nameCol.setPrefWidth(550);
-                nameCol.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
                 
                 table.getColumns().addAll(idCol, nameCol);
                 table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
@@ -1285,34 +1113,30 @@
                 TableView<Product> table = new TableView<>();
                 table.setPrefHeight(450);
                 table.setPrefWidth(1000);
-                table.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-                table.setFixedCellSize(35);
+                table.getStyleClass().add("catalog-table");
                 
                 // Define columns
                 TableColumn<Product, String> idCol = new TableColumn<>("ID");
                 idCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleStringProperty(cellData.getValue().getId()));
                 idCol.setPrefWidth(150);
-                idCol.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: CENTER;");
                 
                 TableColumn<Product, String> nameCol = new TableColumn<>("Nombre");
                 nameCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
                 nameCol.setPrefWidth(320);
-                nameCol.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
                 
                 TableColumn<Product, Integer> stockCol = new TableColumn<>("Stock");
                 stockCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getStockQuantity()).asObject());
                 stockCol.setPrefWidth(100);
-                stockCol.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: CENTER;");
                 
                 TableColumn<Product, String> priceCol = new TableColumn<>("Precio Venta");
                 priceCol.setCellValueFactory(cellData -> 
                     new javafx.beans.property.SimpleStringProperty(
                         String.format("$%.2f", cellData.getValue().getSalePrice())));
                 priceCol.setPrefWidth(150);
-                priceCol.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: CENTER;");
+                priceCol.getStyleClass().add("products-price-column");
                 
                 TableColumn<Product, String> categoryCol = new TableColumn<>("Categoría");
                 categoryCol.setCellValueFactory(cellData -> 
@@ -1320,7 +1144,6 @@
                         cellData.getValue().getCategory() != null ? 
                             cellData.getValue().getCategory().getName() : "Sin categoría"));
                 categoryCol.setPrefWidth(200);
-                categoryCol.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: CENTER;");
                 
                 table.getColumns().addAll(idCol, nameCol, stockCol, priceCol, categoryCol);
                 table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);

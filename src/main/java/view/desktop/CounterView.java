@@ -36,6 +36,7 @@ final class CounterView extends VBox {
     private final Label price = label("", "counter-price");
     private final Label status = label("", "counter-status");
     private final Button viewPrice = new Button("Ver precio");
+    private final Label matchCount = label("", "catalog-item-code");
     private final ListView<Product> matches = new ListView<>();
     private final VBox result = new VBox(8, productName, price, status);
     private List<Product> catalog = List.of();
@@ -101,7 +102,7 @@ final class CounterView extends VBox {
         configureMatches();
         VBox form = new VBox(10, modeSelector, inputLabel, controls);
         form.getStyleClass().add("counter-form");
-        getChildren().addAll(label("Consultar precio", "counter-heading"), form, matches, viewPrice, result);
+        getChildren().addAll(label("Consultar precio", "counter-heading"), form, matchCount, matches, viewPrice, result);
         input.textProperty().addListener((observable, previous, current) -> {
             if (byName) {
                 filterNames();
@@ -114,12 +115,12 @@ final class CounterView extends VBox {
             }
         });
         setByName(false);
-        showMessage("Escaneá un producto o ingresá su código y presioná Enter.");
+        showMessage("Listo para escanear. Si escribís el código, presioná Enter.");
     }
 
     void activate() {
         setByName(false);
-        showMessage("Escaneá un producto o ingresá su código y presioná Enter.");
+        showMessage("Listo para escanear. Si escribís el código, presioná Enter.");
         input.requestFocus();
     }
 
@@ -149,7 +150,9 @@ final class CounterView extends VBox {
         String query = input.getText().strip();
         matches.getItems().setAll(query.isEmpty() ? List.of() : controller.searchProducts(catalog, query));
         matches.getSelectionModel().clearSelection();
-        showMatches(!matches.getItems().isEmpty());
+        int count = matches.getItems().size();
+        matchCount.setText(count == 1 ? "1 producto encontrado" : count + " productos encontrados");
+        showMatches(count > 0);
         showMessage(query.isEmpty() ? "Escribí parte del nombre del producto." : "No se encontraron productos con ese nombre.");
     }
 
@@ -180,8 +183,7 @@ final class CounterView extends VBox {
                 showMessage("No se encontró un producto con el código " + code + ".");
             } else {
                 productName.setText(product.getName());
-                price.setText(product.getSalePrice() > 0
-                    ? currency.format(product.getSalePrice()) : "Precio sin asignar");
+                price.setText(formatPrice(product));
                 price.setAccessibleText(product.getSalePrice() > 0 ? "Precio de venta " + price.getText() : price.getText());
                 status.setText("Código " + product.getId());
                 setVisible(productName, true);
@@ -203,10 +205,19 @@ final class CounterView extends VBox {
         matches.setAccessibleText("Productos encontrados");
         matches.setPrefHeight(220);
         matches.setCellFactory(view -> new ListCell<>() {
-            private final Label description = label("", "counter-match");
+            private final Label name = label("", "catalog-item-name");
+            private final Label code = label("", "catalog-item-code");
+            private final Label sale = label("", "catalog-item-price");
+            private final VBox identity = new VBox(2, name, code);
+            private final HBox row = new HBox(12, identity, sale);
 
             {
-                description.maxWidthProperty().bind(widthProperty().subtract(26));
+                identity.setMinWidth(0);
+                HBox.setHgrow(identity, Priority.ALWAYS);
+                sale.setMinWidth(Region.USE_PREF_SIZE);
+                sale.setMaxWidth(120);
+                row.setAlignment(Pos.CENTER_LEFT);
+                row.maxWidthProperty().bind(widthProperty().subtract(26));
                 setOnMouseClicked(event -> {
                     if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY
                             && event.getClickCount() == 2 && !isEmpty()) {
@@ -218,9 +229,11 @@ final class CounterView extends VBox {
             @Override
             protected void updateItem(Product item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : description);
+                setGraphic(empty ? null : row);
                 if (!empty) {
-                    description.setText(item.getName() + "  ·  " + item.getId());
+                    name.setText(item.getName());
+                    code.setText(item.getId());
+                    sale.setText(formatPrice(item));
                 }
             }
         });
@@ -237,6 +250,7 @@ final class CounterView extends VBox {
     }
 
     private void showMatches(boolean visible) {
+        setVisible(matchCount, visible);
         setVisible(matches, visible);
         setVisible(viewPrice, visible);
         setVisible(result, !visible);
@@ -248,6 +262,10 @@ final class CounterView extends VBox {
         setVisible(productName, false);
         setVisible(price, false);
         status.setText(message);
+    }
+
+    private String formatPrice(Product product) {
+        return product.getSalePrice() > 0 ? currency.format(product.getSalePrice()) : "Precio sin asignar";
     }
 
     private static Label label(String text, String style) {

@@ -32,6 +32,10 @@ Usar una copia del catálogo para las pruebas que guardan datos.
 
 Usar una copia del catálogo para cambiar precios.
 
+- [ ] Probar el alta con lector y con código escrito. Confirmar que Enter desde el código pase al nombre, que la categoría requiera una elección y que el precio de venta vacío deje el producto sin precio asignado.
+- [ ] Probar «Volver a Productos» y «Cancelar» con el formulario completo. Confirmar que la lista conserve el filtro al regresar y que el producto se guarde únicamente al confirmar «Guardar producto».
+- [ ] Activar «Ingresar precio de compra» para un alta. Comprobar que la siguiente alta vuelva a ofrecer el campo oculto.
+
 - [ ] Abrir Administración › Productos. Buscar parte de un nombre y, por separado, escanear un código con cero inicial. Confirmar que el listado muestre el artículo esperado y que la ficha coincida con la fila seleccionada.
 - [ ] En una copia, seleccionar un producto y pulsar «Eliminar producto». Verificar el nombre y el código en la confirmación, cancelar y comprobar que siga en el catálogo.
 - [ ] Elegir «Editar precio». Comprobar el nombre, el código y el precio actual. Escribir un importe, cancelar y revisar que se conserve el precio anterior.

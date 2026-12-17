@@ -118,9 +118,19 @@
 .label.counter-product { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
 .label.counter-price { -fx-font-size: 40px; -fx-font-weight: bold; -fx-text-fill: -fx-green-primary; }
 .label.counter-status { -fx-font-size: 16px; -fx-text-fill: #595959; }
-.counter .list-view { -fx-background-color: white; -fx-border-color: -fx-bg-tertiary; }
-.label.counter-match { -fx-padding: 7 2; -fx-font-size: 16px; }
-.counter .list-cell:filled:selected { -fx-background-color: #e5eddf; }
+.counter .list-view {
+    -fx-background-color: white;
+    -fx-border-color: -fx-bg-tertiary;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+.counter .list-cell:filled {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #e9ede7 transparent;
+    -fx-padding: 7px 10px;
+}
+.counter .list-cell:filled:hover { -fx-background-color: #f3f6f1; }
+.counter .list-cell:filled:selected { -fx-background-color: #e3eddc; }
 
 .counter-content:compact { -fx-padding: 12 14; }
 .counter-content:compact .counter { -fx-spacing: 10; }

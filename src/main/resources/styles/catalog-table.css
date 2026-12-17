@@ -32,3 +32,19 @@
     -fx-padding: 7px 10px;
     -fx-alignment: center-left;
 }
+
+.label.catalog-item-name { -fx-font-weight: bold; }
+.label.catalog-item-code {
+    -fx-text-fill: #595959;
+    -fx-font-size: 12px;
+}
+.label.catalog-item-price {
+    -fx-font-weight: bold;
+    -fx-text-fill: #2d5016;
+}
+
+.catalog-table .products-price-column .label { -fx-alignment: center-right; }
+.catalog-table .table-cell.products-price-column {
+    -fx-alignment: center-right;
+    -fx-font-weight: bold;
+}

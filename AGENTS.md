@@ -2,6 +2,8 @@
 
 Al abrir un chat, leer los Markdown de `docs/`. Consultar [CONTEXTO.md](docs/CONTEXTO.md) para entender el uso en el mostrador y [pendiente.md](docs/pendiente.md) para conocer el orden y el estado de las tareas. Los commits los hace siempre el responsable del proyecto.
 
+Leer siempre la [guía de diseño](docs/diseno.md) al iniciar cada chat y antes de modificar una vista. Mantenerla siempre actualizada: cuando el responsable acuerde, cambie o descarte un criterio de diseño, reflejarlo en la guía en esa misma tarea. Al cerrar un cambio visual, contrastar el resultado con la guía y revisar las demás vistas que compartan los controles afectados.
+
 ## Ramas de la versión 2
 
 Antes de empezar cada tarea, comprobar la rama activa y los cambios pendientes con `git status --short --branch`. Si la rama activa es `main`, avisar al responsable antes de editar. `main` queda reservada para las entregas y `v2` reúne el trabajo de la versión 2.

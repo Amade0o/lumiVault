@@ -1,0 +1,34 @@
+# Diseño de LumiVault
+
+Esta guía reúne los acuerdos de diseño. El alcance, el orden y el estado de cada funcionalidad se siguen en [pendiente.md](pendiente.md).
+
+## Dos personas, dos tareas
+
+El padre de Marcelo atiende el mostrador. Tiene que poder escanear, leer el precio y atender al siguiente cliente sin tocar el mouse. Marcelo mantiene el catálogo. Antes de guardar tiene que poder reconocer el artículo, entender qué va a cambiar y corregirse. Usar castellano cotidiano, trato adulto y verbos concretos como «Guardar precio».
+
+## Mostrador y navegación
+
+- Abrir en el mostrador con el foco en el código. Admitir lector, teclado y búsqueda por nombre. Mostrar ambos modos como un interruptor con las dos opciones visibles y la activa reconocible.
+- Dar el mayor peso al nombre y al precio de venta en pesos argentinos. Mostrar el código como referencia y respetar los ceros iniciales. Distinguir «Precio sin asignar» de un código desconocido. Ante un error, retirar el resultado anterior.
+- Mantener «Administrar» visible arriba a la derecha y ofrecer desde allí el regreso al mostrador. Evitar accesos duplicados a la búsqueda. Un botón de regreso local indica el destino, queda a mano y tiene menor peso que guardar.
+- Resolver consultas, altas, ediciones, bajas, errores y confirmaciones en una ventana. Permitir volver o cancelar sin escribir en el catálogo. Conservar filtro y selección cuando corresponda. Al regresar al mostrador, recuperar el foco del lector.
+
+## Administración
+
+- En Productos, separar las acciones sobre el catálogo de las acciones sobre la selección. «Agregar producto» pertenece al listado. Para editar o eliminar, mostrar nombre, código y precio del producto elegido. Colocar «Eliminar producto» junto a «Editar precio» en la ficha seleccionada, con un borde discreto. En la confirmación, poner Cancelar y Eliminar junto al nombre y código del producto. Enfocar Cancelar al abrir y destacar en rojo la confirmación final.
+- Ordenar el alta según la carga real. Primero código, nombre y categoría, después precio de venta. Mostrar el avance con indicadores sencillos. Enter desde el lector lleva al nombre. Mantener visibles las etiquetas, validar mientras se escribe y conservar la carga tras un error. La vista previa refleja el nombre, código y precio que se verán en el mostrador.
+- Dar menor peso a los datos secundarios y desplegarlos a pedido. La compra es opcional y empieza desactivada. La venta puede quedar sin asignar. El stock, los movimientos de entrada/salida y el monto total del inventario quedan fuera del flujo diario previsto. Un producto agotado conserva su último precio. La fecha de actualización, cuando exista, pertenece al detalle administrativo.
+- Para ajustes por lote, indicar primero el alcance (selección, categoría existente o catálogo completo). Mostrar cantidad afectada y valores anteriores y nuevos antes de confirmar. Hacer visibles los artículos sin precio que se omitan. Permitir aumentos, bajas y correcciones individuales. Reservar el monto fijo para productos elegidos expresamente. Evitar menús por cada variante.
+- En Categorías, priorizar nombre, cantidad y acceso a los productos. Dar menos espacio al ID y a Eliminar. Al borrar, explicar qué artículos se trasladan y permitir elegir el destino con «Otros» como opción inicial cuando esté disponible. Al renombrar una categoría usada, conservar sus productos.
+
+## Lenguaje visual compartido
+
+Mantener la estética sobria del negocio: fondo neutro, superficies blancas, verde oscuro para precio, foco y acción principal. Usar tamaño, peso, alineación y espacio para distinguir título, dato principal y detalle. Usar texto además del color para indicar selección, error o progreso. Reservar el rojo para errores o acciones destructivas. Los iconos deben ser legibles en Windows y acompañar los rótulos.
+
+Todas las tablas comparten encabezados, espaciado, selección y contraste desde `styles/catalog-table.css`. Alinear los importes a la derecha y dejar el código en segundo plano. Una fila con nombre y código necesita más altura que una categoría de una línea. Revisar todos los lugares que usan el componente al cambiar un estilo común.
+
+Guiar el recorrido con foco visible, orden de teclado natural y mensajes cerca del campo. Usar transiciones breves que acompañen una acción sin demorar el escaneo. En ventanas angostas, apilar la vista previa, permitir desplazamiento y mantener accesibles Guardar y Cancelar. Priorizar la resolución y el escalado reales del local.
+
+## Cómo revisar una pantalla
+
+Recorrer con una copia del catálogo dos tareas completas: consultar varios precios seguidos y entrar a Administración, cambiar un dato y regresar al mostrador. Probar teclado, cancelación, código desconocido, importe inválido, nombres largos y ventana angosta. Las comprobaciones del lector físico y del escalado de Windows están en [pruebas.md](pruebas.md).
