@@ -161,6 +161,32 @@ class CatalogTransactionTest {
     }
 
     @Test
+    void categoryTransferRollsBackIfDeletionFails() throws SQLException {
+        Category destination = new Category(0, "Otros");
+        new AddCategoryCommand(category).execute();
+        new AddCategoryCommand(destination).execute();
+        new AddProductCommand(product).execute();
+        int history = productHistoryCount();
+        Controller controller = new Controller();
+
+        assertThrows(SQLException.class, () -> controller.removeCategory(category.getId(), category.getId()));
+        assertThrows(SQLException.class, () -> controller.removeCategory(category.getId(), 999));
+        reject("DELETE ON categoria");
+        assertRejected(() -> controller.removeCategory(category.getId(), destination.getId()));
+        assertEquals(2, value("SELECT count(*) FROM categoria"));
+        assertEquals(category.getId(), value("SELECT id_categoria FROM producto"));
+        assertEquals(history, productHistoryCount());
+
+        allowWrites();
+        controller.removeCategory(category.getId(), destination.getId());
+        Product moved = controller.findProductById(product.getId()).orElseThrow();
+        assertEquals(destination.getId(), moved.getCategory().getId());
+        assertEquals(product.getSalePrice(), moved.getSalePrice());
+        assertEquals(history, productHistoryCount());
+        assertEquals(1, value("SELECT count(*) FROM categoria"));
+    }
+
+    @Test
     void failedEmptyCategoryDeletionCanBeRetried() throws SQLException {
         new AddCategoryCommand(category).execute();
         RemoveCategoryCommand remove = new RemoveCategoryCommand(category.getId());

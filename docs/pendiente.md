@@ -40,6 +40,9 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [x] **Mostrar la cantidad de productos al intentar eliminar una categoría.** En JavaFX sobre una copia se comprobaron categorías con 0, 1, 14 y 35 productos.
 - [x] **Evitar que una baja deje productos sin categoría.** JavaFX y la consola bloquearon la baja de Electricidad y de `categoria prueba` en copias independientes. Se conservaron los 160 productos, sus precios y sus vínculos. Se comprobó que una categoría vacía admite cancelar o confirmar la baja y que un producto con stock cero también impide eliminar su categoría.
 
+- [x] **Trasladar los productos al eliminar una categoría.** La confirmación muestra la cantidad y preselecciona «Otros» cuando es un destino válido. Se puede elegir otro destino. Si falta «Otros» o se elimina esa categoría, se requiere una elección explícita. Si no queda otra categoría, se pide crear una antes de continuar. Una categoría vacía solo requiere confirmación.
+- [x] **Verificar el traslado y la baja como una sola operación.** JavaFX permitió cancelar, aceptar «Otros» y elegir otro destino. Se cotejaron los 160 productos y los 49 vínculos modificados en una copia del catálogo. SQLite revirtió el traslado al forzar un fallo en la baja. En consola la baja sin destino sigue reservada para categorías vacías.
+
 - [x] **Investigar «Categoría está bugueado».** En dos copias del catálogo se reprodujeron la selección automática de `categoria prueba`, los duplicados por mayúsculas o tildes y la pérdida de clasificación al borrar una categoría. Al cancelar la baja de Electricidad se conservaron sus 35 vínculos. Al confirmarla quedaron 35 artículos sin categoría y se conservaron los códigos y precios de los 160 productos. Volver a crear el nombre genera otra categoría con su propio ID.
 
 **Resultado de pruebas.** El 14 de diciembre de 2026 la suite completa sobre `v2`, en el commit `f2e70f2` («Tests de regresión»), aprobó 219 pruebas JUnit y 18 escenarios Cucumber, sin fallos; una prueba queda deshabilitada a propósito hasta normalizar acentos. Además se ejecutaron los comandos Java compilados de esta revisión contra una copia SQLite y se comprobaron las filas después de cada operación. La base recibida pasó `integrity_check`; `foreign_key_check` señaló el movimiento 11 ya documentado. Las verificaciones con lector físico y Windows 10 Pro siguen pendientes.
@@ -115,8 +118,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [ ] **Permitir cambiar la categoría de un producto existente**, incluso si quedó sin categoría. Verificar por código que se conserve su precio e historial y que solo cambie el vínculo elegido.
 - [ ] **Reunir la lista y las acciones en la misma pantalla.** Mostrar nombre, cantidad y acceso a los productos de cada categoría. Dar menos espacio al ID, reducir el espacio vacío, revisar los iconos y quitar protagonismo a Eliminar. Al terminar o cancelar, volver a la gestión de categorías.
 - [ ] **Revisar los mensajes y las confirmaciones.** Avisar en castellano cuando el nombre esté vacío y permitir corregir el texto tras un error. Al pasar a una sola ventana, conservar el aviso de duplicado y la confirmación con el nombre y la cantidad de productos.
-- [ ] **Evaluar la reasignación en bloque antes de eliminar.** Si se incorpora, mostrar el destino y la cantidad afectada, confirmar ambas operaciones juntas y verificar los vínculos, códigos, precios e historial. Cancelar debe conservar todos los datos.
-- [ ] **Revisar el historial de categorías.** Hoy el alta solo dice «Categoría creada» y la baja carece de registro. Identificar la categoría y la acción en las altas, bajas y futuros cambios de nombre.
+
 
 ## Pruebas en el local y entrega
 

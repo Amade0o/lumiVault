@@ -1366,7 +1366,7 @@
                     javafx.collections.FXCollections.observableArrayList(allCategories);
                 table.setItems(categories);
                 
-                Label infoLabel = new Label("Solo se pueden eliminar categorías vacías.");
+                Label infoLabel = new Label("Si la categoría tiene productos, elegí adónde trasladarlos.");
                 infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #d32f2f; -fx-font-weight: bold;");
                 
                 Label countLabel = new Label("Total: " + allCategories.size() + " categorías");
@@ -1407,38 +1407,58 @@
                 if (result.isPresent()) {
                     Category selectedCategory = result.get();
                     
-                    int count = controller.countProductsInCategory(selectedCategory.getId());
-                    if (count > 0) {
-                        String products = count == 1 ? "1 producto" : count + " productos";
-                        showInfo("No se puede eliminar la categoría",
-                            "«" + selectedCategory.getName() + "» tiene " + products + ".\n"
-                            + "Solo se pueden eliminar categorías vacías.");
-                        return;
-                    }
-
-                    Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
-                    confirmAlert.setTitle("Confirmar Eliminación");
-                    confirmAlert.setHeaderText("¿Eliminar la categoría «" + selectedCategory.getName() + "»?");
-                    confirmAlert.setContentText("Tiene 0 productos.\nEsta acción no se puede deshacer.");
-                    confirmAlert.getDialogPane().setMinWidth(700);
-                    confirmAlert.getDialogPane().setMinHeight(300);
-                    confirmAlert.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-
-                    confirmAlert.showAndWait().ifPresent(response -> {
-                        if (response == ButtonType.OK) {
-                            try {
-                                controller.executeCommand(CommandType.REMOVE_CATEGORY, selectedCategory.getId());
-                                appendOutput("✓ Categoría eliminada: " + selectedCategory.getName());
-                                updateAllCharts();
-                            } catch (SQLException e) {
-                                showError("Error", "No se pudo eliminar la categoría: " + e.getMessage());
-                            }
-                        }
-                    });
+                    confirmCategoryRemoval(selectedCategory, allCategories);
                 }
                 
             } catch (SQLException e) {
                 showError("Error", "Error al obtener categorías: " + e.getMessage());
+            }
+        }
+
+        private void confirmCategoryRemoval(Category category, List<Category> categories) throws SQLException {
+            int count = controller.countProductsInCategory(category.getId());
+            List<Category> destinations = categories.stream()
+                .filter(candidate -> candidate.getId() != category.getId())
+                .toList();
+            if (count > 0 && destinations.isEmpty()) {
+                showInfo("No se puede eliminar la categoría",
+                    "Creá otra categoría para trasladar los productos de «" + category.getName() + "».");
+                return;
+            }
+
+            ButtonType remove = new ButtonType("Eliminar", ButtonBar.ButtonData.OK_DONE);
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "", remove, ButtonType.CANCEL);
+            confirmation.setTitle("Confirmar eliminación");
+            confirmation.setHeaderText("¿Eliminar la categoría «" + category.getName() + "»?");
+            DialogPane pane = confirmation.getDialogPane();
+            pane.setMinSize(700, 300);
+            pane.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+            ComboBox<Category> destination = new ComboBox<>();
+            if (count > 0) {
+                destination.getItems().addAll(destinations);
+                destination.setPromptText("Seleccioná una categoría");
+                destination.setMaxWidth(Double.MAX_VALUE);
+                destinations.stream().filter(candidate -> candidate.getName().strip().equalsIgnoreCase("Otros"))
+                    .findFirst().ifPresent(destination::setValue);
+                String message = count == 1 ? "Se trasladará 1 producto." : "Se trasladarán " + count + " productos.";
+                Label label = new Label("Categoría de destino");
+                label.setLabelFor(destination);
+                pane.setContent(new VBox(12, new Label(message), label, destination));
+                pane.lookupButton(remove).disableProperty().bind(destination.valueProperty().isNull());
+            } else {
+                confirmation.setContentText("Tiene 0 productos.\nEsta acción no se puede deshacer.");
+            }
+
+            if (confirmation.showAndWait().filter(remove::equals).isPresent()) {
+                Category selected = destination.getValue();
+                Integer destinationId = selected == null ? null : selected.getId();
+                try {
+                    controller.removeCategory(category.getId(), destinationId);
+                    appendOutput("✓ Categoría eliminada: " + category.getName());
+                    updateAllCharts();
+                } catch (SQLException e) {
+                    showError("Error", "No se pudo eliminar la categoría: " + e.getMessage());
+                }
             }
         }
 

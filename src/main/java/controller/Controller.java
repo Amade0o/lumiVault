@@ -169,6 +169,10 @@ public class Controller {
         return categories;
     }
     
+    public void removeCategory(int categoryId, Integer destinationId) throws SQLException {
+        new RemoveCategoryCommand(categoryId, destinationId).execute();
+    }
+
     public int countProductsInCategory(int categoryId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM producto WHERE id_categoria = ?";
         Connection connection = DatabaseConnection.getInstance().getConnection();
