@@ -152,3 +152,9 @@
     -fx-font-weight: bold;
     -fx-fill: #2d5016;
 }
+
+.purchase-section {
+    -fx-padding: 10;
+    -fx-background-color: #f3f6f1;
+    -fx-background-radius: 8px;
+}

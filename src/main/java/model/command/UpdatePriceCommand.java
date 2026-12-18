@@ -101,7 +101,7 @@ public class UpdatePriceCommand implements Command {
         if (newSalePrice < 0) {
             throw new SQLException("El precio de venta no puede ser negativo");
         }
-        if (newCostPrice != null && newSalePrice < newCostPrice) {
+        if (newCostPrice != null && newSalePrice > 0 && newSalePrice < newCostPrice) {
             throw new SQLException("El precio de venta no puede ser menor que el precio de costo");
         }
     }

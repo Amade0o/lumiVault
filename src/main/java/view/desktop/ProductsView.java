@@ -10,6 +10,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -58,6 +59,7 @@ final class ProductsView extends BorderPane {
     private final Label selectedName = label("Ningún producto seleccionado", "products-selection-name");
     private final Label selectedDetails = label("Elegí un producto de la lista para ver su precio y las acciones disponibles.", "products-detail");
     private final Label selectedPrice = label("", "products-selection-price");
+    private final Label selectedCost = label("", "products-detail");
     private final Label count = label("", "products-detail");
     private final Label title = label("Gestión de productos", "products-heading");
     private final Button addButton = button("+ Agregar producto");
@@ -137,10 +139,11 @@ final class ProductsView extends BorderPane {
         FlowPane actions = new FlowPane(8, 6, edit, removeButton, changeCategory);
         selectedName.setId("products-selection");
         selectedPrice.setId("products-selected-price");
+        selectedCost.setId("products-selected-cost");
         selection.getStyleClass().add("products-selection");
         selection.setMaxHeight(Region.USE_PREF_SIZE);
         BorderPane.setAlignment(selection, Pos.TOP_RIGHT);
-        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice);
+        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedCost);
         table.getSelectionModel().selectedItemProperty().addListener((observable, previous, product) ->
             showSelection(product, actions));
         showSelection(null, actions);
@@ -168,6 +171,10 @@ final class ProductsView extends BorderPane {
         selectedPrice.setText(selected ? "Precio de venta  " + formatPrice(product.getSalePrice()) : "");
         selectedPrice.setVisible(selected);
         selectedPrice.setManaged(selected);
+        boolean hasCost = selected && product.getCostPrice() > 0;
+        selectedCost.setText(hasCost ? "Precio de compra  " + formatPrice(product.getCostPrice()) : "");
+        selectedCost.setVisible(hasCost);
+        selectedCost.setManaged(hasCost);
         actions.setVisible(selected);
         actions.setManaged(selected);
         placeSelection(getWidth());
@@ -258,18 +265,17 @@ final class ProductsView extends BorderPane {
         TableColumn<Product, String> category = column("Categoría", ProductsView::categoryName, 103, 160);
         TableColumn<Product, Double> price = column("Precio de venta", Product::getSalePrice, 114, 146);
         price.getStyleClass().add("products-price-column");
-        price.setCellFactory(ignored -> new TableCell<>() {
-            @Override
-            protected void updateItem(Double value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty || value == null ? null : formatPrice(value));
-            }
-        });
-        table.getColumns().setAll(List.of(name, category, price));
+        price.setCellFactory(ignored -> priceCell("Sin asignar"));
+        TableColumn<Product, Double> cost = column("Precio de compra", Product::getCostPrice, 92, 146);
+        cost.getStyleClass().add("products-cost-column");
+        cost.setCellFactory(ignored -> priceCell("-"));
+        table.getColumns().setAll(List.of(name, category, price, cost));
         widthProperty().addListener((observable, previous, current) -> {
             boolean compact = current.doubleValue() < 640;
             category.setVisible(!compact);
+            name.setMinWidth(compact ? 108 : 140);
             price.setText(compact ? "Venta" : "Precio de venta");
+            cost.setText(compact ? "Compra" : "Precio de compra");
         });
         table.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER && table.getSelectionModel().getSelectedItem() != null) {
@@ -343,23 +349,39 @@ final class ProductsView extends BorderPane {
     }
 
     private void showEditor(Product product) {
-        Label heading = label("Editar precio de venta", "products-heading");
+        Label heading = label("Editar precios", "products-heading");
         Label name = label(product.getName(), "products-selection-name");
-        Label current = label("Precio actual  " + formatPrice(product.getSalePrice()), "products-selection-price");
+        Label current = label("Precio de venta actual  " + formatPrice(product.getSalePrice()), "products-selection-price");
         Label fieldLabel = new Label("Nuevo precio de venta");
-        TextField price = new TextField(BigDecimal.valueOf(product.getSalePrice()).stripTrailingZeros().toPlainString());
+        TextField price = new TextField(priceText(product.getSalePrice()));
         price.setId("product-sale-price");
         fieldLabel.setLabelFor(price);
+
+        CheckBox editCost = new CheckBox("Editar precio de compra");
+        editCost.setId("product-edit-cost");
+        TextField cost = new TextField(product.getCostPrice() == 0 ? "" : priceText(product.getCostPrice()));
+        cost.setId("product-cost-price");
+        Label costLabel = label("Nuevo precio de compra", "product-field-label");
+        costLabel.setLabelFor(cost);
+        VBox costField = new VBox(4, costLabel, cost, label("Dejalo vacío para quitar el precio de compra.", "products-detail"));
+        costField.visibleProperty().bind(editCost.selectedProperty());
+        costField.managedProperty().bind(costField.visibleProperty());
+        VBox purchase = new VBox(8, label("Precio de compra  " + formatPrice(product.getCostPrice()), "products-detail"),
+            editCost, costField);
+        purchase.getStyleClass().add("purchase-section");
         Label feedback = new Label();
         feedback.setId("product-sale-feedback");
         feedback.setWrapText(true);
         feedback.getStyleClass().add("products-error");
         feedback.visibleProperty().bind(feedback.textProperty().isNotEmpty());
         feedback.managedProperty().bind(feedback.visibleProperty());
-        Button save = button("Guardar precio");
+        price.textProperty().addListener(observable -> feedback.setText(""));
+        cost.textProperty().addListener(observable -> feedback.setText(""));
+        editCost.selectedProperty().addListener(observable -> feedback.setText(""));
+        Button save = button("Guardar precios");
         save.setId("product-price-save");
         save.disableProperty().bind(price.textProperty().isEmpty());
-        save.setOnAction(event -> savePrice(product, price, feedback));
+        save.setOnAction(event -> savePrice(product, price, editCost.isSelected() ? cost : null, feedback));
         Button cancel = button("Cancelar");
         cancel.setId("product-price-cancel");
         cancel.getStyleClass().add("products-secondary");
@@ -367,10 +389,12 @@ final class ProductsView extends BorderPane {
 
         FlowPane actions = new FlowPane(8, 8, save, cancel);
         VBox footer = new VBox(6, feedback, actions);
-        footer.getStyleClass().add("products-editor-footer");
+        footer.setMaxWidth(560);
+        StackPane actionBar = new StackPane(footer);
+        actionBar.getStyleClass().add("products-editor-footer");
         VBox editor = new VBox(8, heading, name, label("Código " + product.getId(), "products-detail"),
-            current, fieldLabel, price, label(PriceInput.HINT, "products-detail"));
-        showTask(taskScroll(editor), footer);
+            current, fieldLabel, price, label(PriceInput.HINT, "products-detail"), purchase);
+        showTask(taskScroll(editor), actionBar);
         price.requestFocus();
         price.selectAll();
     }
@@ -459,24 +483,51 @@ final class ProductsView extends BorderPane {
         page.applyCss();
     }
 
-    private void savePrice(Product product, TextField price, Label feedback) {
+    private void savePrice(Product product, TextField price, TextField cost, Label feedback) {
+        double saleAmount;
         try {
-            double amount = PriceInput.parse(price.getText());
-            controller.updateSalePrice(product, amount);
-            product.setSalePrice(amount);
+            saleAmount = PriceInput.parse(price.getText());
         } catch (NumberFormatException failure) {
-            feedback.setText(failure.getMessage());
-            price.requestFocus();
-            return;
-        } catch (SQLException failure) {
-            reportFailure(feedback, "No se pudo guardar el precio. El cambio no se aplicó.", failure);
+            feedback.setText("Precio de venta: " + failure.getMessage());
             price.requestFocus();
             return;
         }
+        Double costAmount = null;
+        if (cost != null) {
+            try {
+                costAmount = cost.getText().isBlank() ? 0 : PriceInput.parse(cost.getText());
+            } catch (NumberFormatException failure) {
+                feedback.setText("Precio de compra: " + failure.getMessage());
+                cost.requestFocus();
+                return;
+            }
+        }
+
+        boolean costChanged = costAmount != null && costAmount != product.getCostPrice();
+        if (costChanged && saleAmount > 0 && saleAmount < costAmount) {
+            feedback.setText("El precio de venta no puede ser menor que el de compra.");
+            return;
+        }
+        try {
+            if (costChanged) {
+                controller.updatePrice(product, costAmount, saleAmount);
+                product.setCostPrice(costAmount);
+            } else {
+                controller.updateSalePrice(product, saleAmount);
+            }
+            product.setSalePrice(saleAmount);
+        } catch (SQLException failure) {
+            reportFailure(feedback, "No se pudieron guardar los precios. El cambio no se aplicó.", failure);
+            return;
+        }
         filter();
-        activity.accept("Precio de venta guardado: " + product.getName());
+        activity.accept("Precio guardado: " + product.getName());
         showList(product);
-        message.setText("Precio guardado para «" + product.getName() + "».");
+        message.setText("Precios guardados para «" + product.getName() + "».");
+    }
+
+    private static String priceText(double price) {
+        return BigDecimal.valueOf(price).stripTrailingZeros().toPlainString();
     }
 
     private void showList(Product selected) {
@@ -490,6 +541,20 @@ final class ProductsView extends BorderPane {
             table.scrollTo(selected);
         }
         search.requestFocus();
+    }
+
+    private TableCell<Product, Double> priceCell(String unassigned) {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(Double value, boolean empty) {
+                super.updateItem(value, empty);
+                if (empty || value == null) {
+                    setText(null);
+                } else {
+                    setText(value == 0 ? unassigned : currency.format(value));
+                }
+            }
+        };
     }
 
     private String formatPrice(double price) {

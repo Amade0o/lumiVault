@@ -470,6 +470,21 @@ class ControllerIntegrationTest {
     }
 
     @Test
+    void updatesPurchasePriceWhenSalePriceIsStillPending() throws SQLException {
+        Category category = new Category(0, "Iluminación");
+        controller.executeCommand(CommandType.ADD_CATEGORY, category);
+        Product product = new Product("0001", "Panel", 100, 0, 3, category);
+        controller.executeCommand(CommandType.ADD_PRODUCT, product);
+
+        controller.updatePrice(product, 120.50, 0);
+
+        Product saved = controller.findProductById("0001").orElseThrow();
+        assertThat(saved.getCostPrice()).isEqualTo(120.50);
+        assertThat(saved.getSalePrice()).isZero();
+        assertThat(saved.getStockQuantity()).isEqualTo(3);
+    }
+
+    @Test
     void shouldFailToUpdatePriceWithSalePriceLowerThanCost() throws SQLException {
         // Given - Create a product first
         Category category = new Category(0, "Test");

@@ -43,8 +43,10 @@
     -fx-text-fill: #2d5016;
 }
 
+.catalog-table .products-cost-column .label,
 .catalog-table .products-price-column .label { -fx-alignment: center-right; }
+.catalog-table .table-cell.products-cost-column,
+.catalog-table .table-cell.products-price-column { -fx-alignment: center-right; }
 .catalog-table .table-cell.products-price-column {
-    -fx-alignment: center-right;
     -fx-font-weight: bold;
 }

@@ -39,7 +39,7 @@ final class AddProductView extends BorderPane {
     private final TextField name = field("add-product-name", "Nombre del producto");
     private final ComboBox<Category> category = new ComboBox<>();
     private final TextField sale = field("add-product-sale", "Ej. 1250,50");
-    private final CheckBox includeCost = new CheckBox("Ingresar precio de compra");
+    private final CheckBox includeCost = new CheckBox("Cargar precio de compra");
     private final TextField cost = field("add-product-cost", "Ej. 850,00");
     private final Label feedback = label("");
 
@@ -57,12 +57,15 @@ final class AddProductView extends BorderPane {
         heading.getStyleClass().add("products-heading");
         Label hint = label("Podés dejar el precio de venta vacío y asignarlo más adelante.");
         hint.getStyleClass().add("products-detail");
-        VBox costField = titled("Precio de compra (opcional)", cost);
+        VBox costField = titled("Importe de compra", cost);
         costField.visibleProperty().bind(includeCost.selectedProperty());
         costField.managedProperty().bind(includeCost.selectedProperty());
         Label saleError = priceHint(sale);
         Label costError = priceHint(cost);
         costField.getChildren().add(costError);
+        Label purchaseHint = ProductsView.label("Es opcional y queda en la ficha de Administración.", "products-detail");
+        VBox purchase = new VBox(8, includeCost, purchaseHint, costField);
+        purchase.getStyleClass().add("purchase-section");
         Label basics = section("1. Identificación");
         var identified = Bindings.createBooleanBinding(
             () -> !code.getText().isBlank() && !name.getText().isBlank() && category.getValue() != null,
@@ -71,7 +74,7 @@ final class AddProductView extends BorderPane {
             .then("1. Identificación completa").otherwise("1. Identificación"));
         Label prices = section("2. Precios");
         VBox form = new VBox(8, heading, basics, titled("Código de barras", code), titled("Nombre", name),
-            titled("Categoría", category), prices, titled("Precio de venta", sale), saleError, hint, includeCost, costField);
+            titled("Categoría", category), prices, titled("Precio de venta", sale), saleError, hint, purchase);
         form.getStyleClass().add("products-editor");
         form.setMinWidth(0);
         VBox preview = preview();
