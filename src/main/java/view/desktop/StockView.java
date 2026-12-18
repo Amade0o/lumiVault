@@ -11,6 +11,8 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import model.Movement;
 import model.Product;
 
@@ -47,19 +49,52 @@ final class StockView extends BorderPane {
         setTop(header);
 
         search.setId("stock-search");
-        search.setPromptText("Buscá por nombre o código");
         Label searchLabel = label("Producto", "product-field-label");
         searchLabel.setLabelFor(search);
+        Label searchHint = label("Escaneá el código de barras o escribí el nombre o código.", "products-detail");
+        searchHint.setId("stock-search-hint");
         matches.setId("stock-matches");
-        matches.setPrefHeight(120);
+        matches.getStyleClass().add("stock-matches");
+        matches.setAccessibleText("Productos encontrados");
         matches.setPlaceholder(new Label("No se encontraron productos."));
         matches.setCellFactory(list -> new ListCell<>() {
+            private final Label name = label("", "catalog-item-name");
+            private final Text prefix = new Text();
+            private final Text rest = new Text();
+            private final Text caption = new Text("Código de barras: ");
+            private final TextFlow code = new TextFlow();
+            private final VBox identity = new VBox(2, name, code);
+
+            {
+                code.getStyleClass().add("stock-barcode");
+                prefix.getStyleClass().add("stock-barcode-match");
+                identity.maxWidthProperty().bind(widthProperty().subtract(24));
+            }
+
             @Override
             protected void updateItem(Product product, boolean empty) {
                 super.updateItem(product, empty);
-                String identity = empty || product == null ? null : product.getId() + " · " + product.getName();
-                setText(identity);
-                setTooltip(identity == null ? null : new Tooltip(identity));
+                if (empty || product == null) {
+                    setGraphic(null);
+                    setTooltip(null);
+                    setAccessibleText(null);
+                    return;
+                }
+                String barcode = product.getId();
+                String query = search.getText().strip();
+                name.setText(product.getName());
+                if (!query.isEmpty() && barcode.startsWith(query)) {
+                    prefix.setText(query);
+                    rest.setText(barcode.substring(query.length()));
+                    code.getChildren().setAll(caption, prefix, rest);
+                } else {
+                    rest.setText(caption.getText() + barcode);
+                    code.getChildren().setAll(rest);
+                }
+                setGraphic(identity);
+                String description = product.getName() + "\n" + caption.getText() + barcode;
+                setAccessibleText(description);
+                setTooltip(new Tooltip(description));
             }
         });
         matches.getSelectionModel().selectedItemProperty()
@@ -94,7 +129,7 @@ final class StockView extends BorderPane {
         feedback.setId("stock-feedback");
         feedback.visibleProperty().bind(feedback.textProperty().isNotEmpty());
         feedback.managedProperty().bind(feedback.visibleProperty());
-        VBox form = new VBox(10, label("Movimientos de stock", "products-heading"), searchLabel, search, matches,
+        VBox form = new VBox(10, label("Movimientos de stock", "products-heading"), searchLabel, searchHint, search, matches,
             available, controls, feedback);
         setCenter(ProductsView.taskScroll(form));
     }
@@ -112,7 +147,9 @@ final class StockView extends BorderPane {
 
     private void filter() {
         matches.getSelectionModel().clearSelection();
-        matches.getItems().setAll(controller.searchProductsByNameOrCode(catalog, search.getText()));
+        List<Product> results = controller.searchProductsByNameOrCode(catalog, search.getText());
+        matches.getItems().setAll(results);
+        matches.setPrefHeight(results.size() <= 1 ? 68 : 154);
         select(null);
     }
 

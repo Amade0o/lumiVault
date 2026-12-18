@@ -141,3 +141,14 @@
     -fx-font-weight: bold;
 }
 .label.admin-card-detail { -fx-text-fill: #595959; }
+
+.stock-matches .list-cell:filled { -fx-padding: 6 10; }
+.stock-matches .list-cell:filled:selected { -fx-background-color: #e3eddc; }
+.stock-barcode Text {
+    -fx-font-size: 12px;
+    -fx-fill: #595959;
+}
+.stock-barcode .stock-barcode-match {
+    -fx-font-weight: bold;
+    -fx-fill: #2d5016;
+}
