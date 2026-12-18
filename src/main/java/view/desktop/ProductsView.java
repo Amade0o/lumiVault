@@ -52,6 +52,7 @@ final class ProductsView extends BorderPane {
     private final TableView<Product> table = new TableView<>();
     private final Button edit = button("Editar precio");
     private final BorderPane workspace = new BorderPane();
+    private final ScrollPane listPage = new ScrollPane(workspace);
     private final VBox selection = new VBox(8);
     private final Button removeButton = button("Eliminar producto");
     private final Label selectedName = label("Ningún producto seleccionado", "products-selection-name");
@@ -73,7 +74,7 @@ final class ProductsView extends BorderPane {
         backButton.setWrapText(true);
         backButton.setMinWidth(0);
         backButton.setOnAction(event -> {
-            if (getCenter() == workspace) {
+            if (getCenter() == listPage) {
                 back.run();
             } else {
                 showList(table.getSelectionModel().getSelectedItem());
@@ -90,13 +91,13 @@ final class ProductsView extends BorderPane {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox titleBar = new HBox(12, title, spacer, addButton);
         titleBar.setAlignment(Pos.CENTER_LEFT);
-        titleBar.visibleProperty().bind(centerProperty().isEqualTo(workspace));
+        titleBar.visibleProperty().bind(centerProperty().isEqualTo(listPage));
         titleBar.managedProperty().bind(titleBar.visibleProperty());
         VBox header = new VBox(8, backButton, titleBar);
         header.getStyleClass().add("products-header");
         setTop(header);
         addEventHandler(KeyEvent.KEY_PRESSED, event -> {
-            if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && getCenter() != workspace) {
+            if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && getCenter() != listPage) {
                 showList(table.getSelectionModel().getSelectedItem());
                 event.consume();
             }
@@ -104,7 +105,7 @@ final class ProductsView extends BorderPane {
 
         search.setId("products-search");
         search.setAccessibleText("Buscar en el catálogo");
-        search.setPromptText("Buscá por nombre o escaneá un código");
+        search.setPromptText("Buscá por nombre o código");
         search.textProperty().addListener((observable, previous, current) -> {
             message.setText("");
             filter();
@@ -153,6 +154,8 @@ final class ProductsView extends BorderPane {
         VBox.setVgrow(table, Priority.ALWAYS);
         workspace.getStyleClass().add("products-workspace");
         workspace.setCenter(listing);
+        listPage.setFitToWidth(true);
+        listPage.setFitToHeight(true);
         widthProperty().addListener((observable, previous, current) -> placeSelection(current.doubleValue()));
         placeSelection(getWidth());
     }
@@ -219,7 +222,7 @@ final class ProductsView extends BorderPane {
     private void configureTable() {
         table.setId("products-table");
         table.setPrefHeight(340);
-        table.setMinHeight(65);
+        table.setMinHeight(90);
         table.setFixedCellSize(54);
         SortedList<Product> sorted = new SortedList<>(visibleProducts);
         sorted.comparatorProperty().bind(table.comparatorProperty());
@@ -278,12 +281,7 @@ final class ProductsView extends BorderPane {
 
     private void filter() {
         String query = search.getText().strip();
-        Product exact = catalog.stream().filter(product -> product.getId().equals(query)).findFirst().orElse(null);
-        if (exact != null) {
-            visibleProducts.setAll(exact);
-        } else {
-            visibleProducts.setAll(controller.searchProducts(catalog, query));
-        }
+        visibleProducts.setAll(controller.searchProductsByNameOrCode(catalog, query));
         table.getSelectionModel().clearSelection();
         int shown = visibleProducts.size();
         count.setText(query.isEmpty()
@@ -486,7 +484,7 @@ final class ProductsView extends BorderPane {
         setBottom(null);
         addButton.setVisible(categoryScope == null);
         addButton.setManaged(categoryScope == null);
-        setCenter(workspace);
+        setCenter(listPage);
         if (selected != null) {
             table.getSelectionModel().select(selected);
             table.scrollTo(selected);

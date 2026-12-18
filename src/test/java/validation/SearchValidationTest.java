@@ -44,6 +44,21 @@ class SearchValidationTest {
         assertThat(controller.searchProducts(pipes, " caño corr ")).containsExactly(corrugated);
     }
 
+    @Test
+    void findsBarcodePrefixesAndGivesPriorityToTheCompleteCode() {
+        Product battery = new Product("7791772010467", "Batería alcalina", 0, 25, 0, null);
+        Product bulb = new Product("7791772036795", "Lámpara", 0, 15, 0, null);
+        Product longerCode = new Product("77917720104670", "Pila", 0, 10, 0, null);
+        List<Product> items = List.of(longerCode, bulb, battery, lamp);
+
+        assertThat(controller.searchProductsByNameOrCode(items, "7791")).containsExactly(longerCode, bulb, battery);
+        assertThat(controller.searchProductsByNameOrCode(items, " 7791772010467 ")).containsExactly(battery);
+        assertThat(controller.searchProductsByNameOrCode(items, "000")).containsExactly(lamp);
+        assertThat(controller.searchProductsByNameOrCode(items, "ALCALINA")).containsExactly(battery);
+        assertThat(controller.searchProductsByNameOrCode(items, "1772")).isEmpty();
+        assertThat(controller.searchProducts(items, "7791")).isEmpty();
+    }
+
     @Disabled("Pendiente: normalizar acentos. Hoy 'cano' no encuentra 'caño'.")
     @Test
     void findsNamesWithoutTypingTheAccent() {

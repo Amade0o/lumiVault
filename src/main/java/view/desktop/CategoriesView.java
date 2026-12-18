@@ -6,6 +6,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -35,7 +36,7 @@ final class CategoriesView extends BorderPane {
     private final Button back = button("Volver a Administración");
     private final Label status = label("", "products-detail");
     private final Label error = errorLabel();
-    private final VBox listing;
+    private final ScrollPane listPage;
     private final TableColumn<Category, Long> total = new TableColumn<>("Productos");
 
     CategoriesView(Controller controller, Runnable administration,
@@ -56,7 +57,8 @@ final class CategoriesView extends BorderPane {
         table.setMinHeight(85);
         TableColumn<Category, String> name = new TableColumn<>("Nombre");
         name.setCellValueFactory(row -> new ReadOnlyObjectWrapper<>(row.getValue().getName()));
-        name.setPrefWidth(450);
+        name.setPrefWidth(180);
+        total.setMinWidth(103);
         total.setMaxWidth(120);
         table.getColumns().setAll(List.of(name, total));
         VBox.setVgrow(table, Priority.ALWAYS);
@@ -74,17 +76,20 @@ final class CategoriesView extends BorderPane {
         FlowPane actions = new FlowPane(8, 6, products, rename, remove);
         status.visibleProperty().bind(status.textProperty().isNotEmpty());
         status.managedProperty().bind(status.visibleProperty());
-        listing = new VBox(8, heading, actions, error, status, table);
+        VBox listing = new VBox(8, heading, actions, error, status, table);
         listing.getStyleClass().addAll("products-list", "categories-list");
+        listPage = new ScrollPane(listing);
+        listPage.setFitToWidth(true);
+        listPage.setFitToHeight(true);
         back.setOnAction(event -> {
-            if (getCenter() == listing) {
+            if (getCenter() == listPage) {
                 administration.run();
             } else {
                 showList();
             }
         });
         setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ESCAPE && getCenter() != listing) {
+            if (event.getCode() == KeyCode.ESCAPE && getCenter() != listPage) {
                 showList();
                 event.consume();
             }
@@ -121,7 +126,7 @@ final class CategoriesView extends BorderPane {
 
     private void showList() {
         back.setText("Volver a Administración");
-        setCenter(listing);
+        setCenter(listPage);
         table.requestFocus();
     }
 

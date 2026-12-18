@@ -41,3 +41,8 @@ Usar una copia del catálogo para cambiar precios.
 - [ ] Elegir «Editar precio». Comprobar el nombre, el código y el precio actual. Escribir un importe, cancelar y revisar que se conserve el precio anterior.
 - [ ] Probar un importe inválido y luego guardar uno válido con coma. Comprobar que el aviso quede en la misma ventana y que el precio guardado aparezca en el listado y en el mostrador.
 - [ ] Volver a abrir el programa y consultar el producto editado. Verificar que conserve el precio. En una ventana angosta, comprobar que «Guardar precio» y «Cancelar» sigan accesibles.
+
+### Revisión visual de JavaFX
+
+- [ ] En Administración, verificar que los iconos de Productos, Categorías y Stock aparezcan al entrar y al volver desde cada módulo. En una ventana angosta, bajar hasta Stock y comprobar que el botón y el rótulo se vean juntos.
+- [ ] Achicar la ventana y seleccionar un producto y una categoría. Comprobar que se pueda bajar hasta cada tabla, que se lean ambos modos de búsqueda del mostrador y que el encabezado conserve el nombre y el regreso.

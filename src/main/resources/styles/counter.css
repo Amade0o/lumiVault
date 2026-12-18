@@ -1,10 +1,10 @@
 .app-bar {
     -fx-background-color: white;
     -fx-border-color: transparent transparent -fx-bg-tertiary transparent;
-    -fx-padding: 14 16;
+    -fx-padding: 12 10;
 }
 .label.app-brand {
-    -fx-font-size: 22px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
     -fx-text-fill: -fx-text-primary;
 }
@@ -50,9 +50,9 @@
     -fx-background-radius: 100px;
 }
 .toggle-button.counter-mode {
-    -fx-min-width: 116px;
-    -fx-pref-width: 116px;
-    -fx-max-width: 116px;
+    -fx-min-width: 130px;
+    -fx-pref-width: 130px;
+    -fx-max-width: 130px;
     -fx-background-color: transparent;
     -fx-background-radius: 100px;
     -fx-border-radius: 100px;

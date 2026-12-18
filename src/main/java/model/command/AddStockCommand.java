@@ -98,13 +98,14 @@ public class AddStockCommand extends CatalogCommand {
             return;
         }
 
-        // Check insufficient stock for exits
+        int currentStock = getCurrentStock(connection);
         if (movement.getType() == Movement.MovementType.STOCK_EXIT) {
-            int currentStock = getCurrentStock(connection);
             if (currentStock < movement.getQuantity()) {
                 throw new SQLException("Insufficient stock for product " + movement.getProduct().getId() + 
                     ". Current: " + currentStock + ", Requested: " + movement.getQuantity());
             }
+        } else if ((long) currentStock + movement.getQuantity() > Integer.MAX_VALUE) {
+            throw new SQLException("La entrada supera la cantidad máxima de stock.");
         }
 
         String updateStockSql;

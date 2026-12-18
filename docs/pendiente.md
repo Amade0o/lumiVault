@@ -84,7 +84,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ## Mostrador e interfaz
 
-- [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer.
+- [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer. La revisión de desarrollo ya cubrió las 14 pantallas principales en dos tamaños. Resta validar las fuentes, los iconos y el escalado del equipo del local.
 - [x] **Organizar el alta de productos y documentar el diseño.** Identificación y precios con vista previa en vivo, validación en línea y navegación secundaria con destino explícito. Las reglas compartidas están en [diseno.md](diseno.md).
 - [x] **Equilibrar consulta y administración en el inicio.** JavaFX abre en el mostrador con foco en el código, nombre y precio grandes en el resultado y «Administrar» visible. Se revisó la presentación normal y angosta.
 - [x] **Consultar precios por código y nombre en la misma pantalla.** Se cotejaron los 160 productos de una copia. La consulta devuelve el foco al código y limpia el resultado previo si el código es desconocido o falla la lectura.
@@ -95,7 +95,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
   - [x] El alta, la edición del precio y la confirmación de baja de Productos se resuelven en la ventana principal. Se puede volver al listado, a Administración o al mostrador.
 - [ ] **Achicar `MainApp` después de mover las pantallas.** Separar la consulta, la edición de productos y la actualización de precios en componentes JavaFX chicos cuando cada pantalla pueda entenderse por sí sola.
 - [x] **Distinguir un producto sin precio de un código desconocido.** Se verificó «Precio sin asignar» con «interruptor x2 negro o blanco», que figura con $0.
-- [x] **Ocultar el stock en el uso diario.** El alta de JavaFX empieza con stock cero y Administración no muestra el acceso a Movimientos de stock. La opción queda desactivada en `SHOW_STOCK_MENU` y se conserva la función de entradas y salidas, incluida la de consola. Un artículo agotado conserva el último precio registrado.
+- [x] **Mantener el stock como función secundaria.** El alta de JavaFX empieza con stock cero. Stock queda en una sección compacta debajo de los accesos principales de Administración, con el botón «Registrar movimientos». En una sola pantalla permite buscar por nombre o el comienzo del código, ver el stock actual y registrar una entrada o salida. La consola conserva sus operaciones de stock. Un artículo agotado conserva el último precio registrado.
 - [x] **Eliminar las estadísticas de Administración.** Se retiraron el resumen, los totales de productos, categorías, stock y valor del inventario, y la actualización de gráficos. Administración muestra los accesos de gestión y la actividad reciente.
 - [ ] **Crear o corregir los iconos** del ejecutable, la ventana y los controles que se ven mal.
 

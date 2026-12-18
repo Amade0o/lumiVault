@@ -128,7 +128,7 @@ final class CounterView extends VBox {
         byName = searchByName;
         input.clear();
         inputLabel.setText(byName ? "Nombre del producto" : "Código de barras");
-        input.setPromptText(byName ? "Escribí parte del nombre" : "Escaneá o escribí el código");
+        input.setPromptText(byName ? "Escribí parte del nombre" : "Escaneá o escribí");
         modes.selectToggle(byName ? nameMode : codeMode);
         matches.getItems().clear();
         showMatches(false);

@@ -130,15 +130,27 @@ public class Controller {
     }
 
     public List<Product> searchProducts(List<Product> allProducts, String searchTerm) {
-        String searchText = searchTerm.toLowerCase().trim();
+        return filterProducts(allProducts, searchTerm, false);
+    }
+
+    public List<Product> searchProductsByNameOrCode(List<Product> allProducts, String searchTerm) {
+        return filterProducts(allProducts, searchTerm.strip(), true);
+    }
+
+    private List<Product> filterProducts(List<Product> allProducts, String searchTerm, boolean includeCode) {
+        String query = searchTerm.trim();
+        String searchText = query.toLowerCase();
         if (searchText.isEmpty()) {
             return allProducts;
         }
 
         List<Product> results = new ArrayList<>();
         for (Product product : allProducts) {
+            if (includeCode && product.getId().equals(query)) {
+                return List.of(product);
+            }
             String productName = product.getName().toLowerCase();
-            if (productName.contains(searchText)) {
+            if (productName.contains(searchText) || (includeCode && product.getId().startsWith(query))) {
                 results.add(product);
             }
         }
