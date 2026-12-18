@@ -15,6 +15,7 @@ El padre de Marcelo atiende el mostrador. Tiene que poder escanear, leer el prec
 
 ## Administración
 
+- Identificar el menú con el título «Administración» y el editor con «Editar precio de venta», seguido del nombre, código y precio actual. Si se abre una acción desde un listado por categoría, nombrar esa categoría en el botón de regreso.
 - En Productos, separar las acciones sobre el catálogo de las acciones sobre la selección. «Agregar producto» pertenece al listado. Para editar o eliminar, mostrar nombre, código y precio del producto elegido. Colocar «Eliminar producto» junto a «Editar precio» en la ficha seleccionada, con un borde discreto. En la confirmación, poner Cancelar y Eliminar junto al nombre y código del producto. Enfocar Cancelar al abrir y destacar en rojo la confirmación final.
 - Ordenar el alta según la carga real. Primero código, nombre y categoría, después precio de venta. Mostrar el avance con indicadores sencillos. Enter desde el lector lleva al nombre. Mantener visibles las etiquetas, validar mientras se escribe y conservar la carga tras un error. La vista previa refleja el nombre, código y precio que se verán en el mostrador.
 - Dar menor peso a los datos secundarios y desplegarlos a pedido. La compra es opcional y empieza desactivada. La venta puede quedar sin asignar. El stock, los movimientos de entrada/salida y el monto total del inventario quedan fuera del flujo diario previsto. Un producto agotado conserva su último precio. La fecha de actualización, cuando exista, pertenece al detalle administrativo.

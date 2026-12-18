@@ -70,6 +70,8 @@ final class ProductsView extends BorderPane {
 
         backButton.getStyleClass().add("products-back");
         backButton.setGraphic(new Label("‹"));
+        backButton.setWrapText(true);
+        backButton.setMinWidth(0);
         backButton.setOnAction(event -> {
             if (getCenter() == workspace) {
                 back.run();
@@ -343,8 +345,9 @@ final class ProductsView extends BorderPane {
     }
 
     private void showEditor(Product product) {
-        Label name = label(product.getName(), "products-heading");
-        Label current = new Label("Precio actual  " + formatPrice(product.getSalePrice()));
+        Label heading = label("Editar precio de venta", "products-heading");
+        Label name = label(product.getName(), "products-selection-name");
+        Label current = label("Precio actual  " + formatPrice(product.getSalePrice()), "products-selection-price");
         Label fieldLabel = new Label("Nuevo precio de venta");
         TextField price = new TextField(BigDecimal.valueOf(product.getSalePrice()).stripTrailingZeros().toPlainString());
         price.setId("product-sale-price");
@@ -367,7 +370,7 @@ final class ProductsView extends BorderPane {
         FlowPane actions = new FlowPane(8, 8, save, cancel);
         VBox footer = new VBox(6, feedback, actions);
         footer.getStyleClass().add("products-editor-footer");
-        VBox editor = new VBox(8, name, label("Código " + product.getId(), "products-detail"),
+        VBox editor = new VBox(8, heading, name, label("Código " + product.getId(), "products-detail"),
             current, fieldLabel, price, label(PriceInput.HINT, "products-detail"));
         showTask(taskScroll(editor), footer);
         price.requestFocus();
@@ -451,7 +454,8 @@ final class ProductsView extends BorderPane {
     private void showTask(javafx.scene.Node page, javafx.scene.Node footer) {
         addButton.setVisible(false);
         addButton.setManaged(false);
-        backButton.setText("Volver a Productos");
+        String destination = categoryScope == null ? "Productos" : categoryScope.getName();
+        backButton.setText("Volver a " + destination);
         setCenter(page);
         setBottom(footer);
         page.applyCss();

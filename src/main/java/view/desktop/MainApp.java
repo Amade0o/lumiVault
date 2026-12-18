@@ -182,6 +182,9 @@
             dashboard.getStyleClass().add("container-main");
             dashboard.setPadding(new Insets(24));
             
+            Label heading = new Label("Administración");
+            heading.getStyleClass().add("products-heading");
+
             // Statistics section
             VBox statsSection = createStatisticsSection();
             
@@ -210,7 +213,7 @@
             
             Label catalogLocation = new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase());
             catalogLocation.setWrapText(true);
-            dashboard.getChildren().addAll(statsSection, primaryActionsTitle, primaryCardGrid, 
+            dashboard.getChildren().addAll(heading, statsSection, primaryActionsTitle, primaryCardGrid,
                                         secondaryActionsTitle, secondaryCardGrid, activitySection,
                                         catalogLocation);
             return dashboard;
