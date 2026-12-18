@@ -177,6 +177,26 @@ public class Controller {
         new RemoveCategoryCommand(categoryId, destinationId).execute();
     }
 
+    public void renameCategory(int categoryId, String name) throws SQLException {
+        new RenameCategoryCommand(categoryId, name).execute();
+    }
+
+    public void changeProductCategory(String productId, int categoryId) throws SQLException {
+        String sql = """
+            UPDATE producto SET id_categoria = ?
+            WHERE id_producto = ? AND EXISTS (SELECT 1 FROM categoria WHERE id_categoria = ?)
+            """;
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, categoryId);
+            statement.setString(2, productId);
+            statement.setInt(3, categoryId);
+            if (statement.executeUpdate() == 0) {
+                throw new SQLException("El producto o la categoría ya no existen.");
+            }
+        }
+    }
+
     public int countProductsInCategory(int categoryId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM producto WHERE id_categoria = ?";
         Connection connection = DatabaseConnection.getInstance().getConnection();

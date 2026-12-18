@@ -586,48 +586,24 @@
         // ========== Action Handlers ==========
         
         private void showCategoryManagement() {
-            Dialog<ButtonType> dialog = new Dialog<>();
-            dialog.setTitle("Gestión de Categorías");
-            dialog.setHeaderText("Administrar Categorías del Inventario");
-            
-            VBox content = new VBox(20);
-            content.setPadding(new Insets(30));
-            
-            // Buttons for category actions
-            Button addCatBtn = new Button("➕ Agregar Nueva Categoría");
-            addCatBtn.setMaxWidth(Double.MAX_VALUE);
-            addCatBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            addCatBtn.setOnAction(e -> {
-                addCategory();
-                dialog.close();
-            });
-            
-            Button removeCatBtn = new Button("🗑️ Eliminar Categoría");
-            removeCatBtn.setMaxWidth(Double.MAX_VALUE);
-            removeCatBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #d32f2f; -fx-text-fill: white; -fx-background-radius: 5px;");
-            removeCatBtn.setOnAction(e -> {
-                removeCategory();
-                dialog.close();
-            });
-            
-            Button listCatBtn = new Button("📋 Listar Todas las Categorías");
-            listCatBtn.setMaxWidth(Double.MAX_VALUE);
-            listCatBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            listCatBtn.setOnAction(e -> {
-                listCategories();
-                dialog.close();
-            });
-            
-            content.getChildren().addAll(addCatBtn, removeCatBtn, listCatBtn);
-            
-            dialog.getDialogPane().setContent(content);
-            dialog.getDialogPane().setMinWidth(700);
-            dialog.getDialogPane().setMinHeight(400);
-            dialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-            dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-            dialog.showAndWait();
+            showCategoryManagement(null);
         }
-        
+
+        private void showCategoryManagement(Integer selectedId) {
+            CategoriesView categories = new CategoriesView(controller, this::showAdministration,
+                this::showCategoryProducts, activity -> appendOutput("✓ " + activity));
+            mainLayout.setCenter(categories);
+            categories.open(selectedId);
+        }
+
+        private void showCategoryProducts(Category category) {
+            ProductsView products = new ProductsView(controller, () -> showCategoryManagement(category.getId()),
+                activity -> appendOutput("✓ " + activity));
+            products.limitToCategory(category);
+            mainLayout.setCenter(products);
+            products.open();
+        }
+
         private void showProductManagement() {
             ProductsView products = new ProductsView(controller, this::showAdministration,
                 activity -> appendOutput("✓ " + activity));
@@ -685,87 +661,6 @@
             alert.showAndWait();
         }
         
-        // ========== Category Operations ==========
-        
-        private void addCategory() {
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("Agregar Categoría");
-            dialog.setHeaderText("Nueva Categoría");
-            dialog.setContentText("Nombre de la categoría:");
-            dialog.getDialogPane().setMinWidth(700);
-            dialog.getDialogPane().setMinHeight(300);
-            dialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-            dialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-            dialog.showAndWait().ifPresent(name -> {
-                if (!name.trim().isEmpty()) {
-                    try {
-                        Category category = new Category(0, name.trim());
-                        controller.executeCommand(CommandType.ADD_CATEGORY, category);
-                        appendOutput("✓ Categoría creada: " + name);
-                        updateAllCharts();
-                    } catch (SQLException e) {
-                        showError("Error", "No se pudo crear la categoría. " + e.getMessage());
-                    }
-                }
-            });
-        }
-
-        private void listCategories() {
-            try {
-                List<Category> categories = controller.getAllCategories();
-                if (categories.isEmpty()) {
-                    showInfo("Categorías", "No hay categorías registradas.");
-                    return;
-                }
-                
-                // Create table dialog
-                Dialog<ButtonType> dialog = new Dialog<>();
-                dialog.setTitle("Lista de Categorías");
-                dialog.setHeaderText("Todas las Categorías del Inventario");
-                
-                // Create TableView
-                TableView<Category> table = new TableView<>();
-                table.setItems(javafx.collections.FXCollections.observableArrayList(categories));
-                table.getStyleClass().add("catalog-table");
-                
-                // Define columns
-                TableColumn<Category, Integer> idCol = new TableColumn<>("ID");
-                idCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getId()).asObject());
-                idCol.setPrefWidth(100);
-                
-                TableColumn<Category, String> nameCol = new TableColumn<>("Nombre");
-                nameCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
-                nameCol.setPrefWidth(450);
-                
-                table.getColumns().addAll(idCol, nameCol);
-                
-                // Set table properties
-                table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-                table.setPrefHeight(500);
-                table.setPrefWidth(600);
-                
-                VBox content = new VBox(15);
-                content.setPadding(new Insets(15));
-                
-                Label summary = new Label("Total de categorías: " + categories.size());
-                summary.setStyle("-fx-font-weight: bold; -fx-font-size: 17px;");
-                
-                content.getChildren().addAll(summary, table);
-                
-                dialog.getDialogPane().getStylesheets().add(
-                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
-                dialog.getDialogPane().setContent(content);
-                dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-                dialog.showAndWait();
-                
-            } catch (SQLException e) {
-                showError("Error", "No se pudieron listar las categorías: " + e.getMessage());
-            }
-        }
-
         private void addStock() {
             String productId = getProductIdWithNameSearch(
                 "Agregar Stock",
@@ -847,146 +742,6 @@
                         showError("Error", "No se pudo quitar stock: " + ex.getMessage());
                     }
                 });
-            }
-        }
-
-        private void removeCategory() {
-            try {
-                // Get all categories
-                List<Category> allCategories = controller.getAllCategories();
-                if (allCategories.isEmpty()) {
-                    showInfo("Sin Categorías", "No hay categorías registradas en el sistema.");
-                    return;
-                }
-                
-                // Create selection dialog
-                Dialog<Category> dialog = new Dialog<>();
-                dialog.setTitle("Eliminar Categoría");
-                dialog.setHeaderText("Selecciona la categoría a eliminar");
-                
-                VBox content = new VBox(10);
-                content.setPadding(new Insets(20));
-                
-                // TableView for categories
-                TableView<Category> table = new TableView<>();
-                table.setPrefHeight(400);
-                table.setPrefWidth(650);
-                table.getStyleClass().add("catalog-table");
-                
-                // Define columns
-                TableColumn<Category, Integer> idCol = new TableColumn<>("ID");
-                idCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleIntegerProperty(cellData.getValue().getId()).asObject());
-                idCol.setPrefWidth(100);
-                
-                TableColumn<Category, String> nameCol = new TableColumn<>("Nombre");
-                nameCol.setCellValueFactory(cellData -> 
-                    new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
-                nameCol.setPrefWidth(550);
-                
-                table.getColumns().addAll(idCol, nameCol);
-                table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-                
-                // Set items
-                javafx.collections.ObservableList<Category> categories = 
-                    javafx.collections.FXCollections.observableArrayList(allCategories);
-                table.setItems(categories);
-                
-                Label infoLabel = new Label("Si la categoría tiene productos, elegí adónde trasladarlos.");
-                infoLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #d32f2f; -fx-font-weight: bold;");
-                
-                Label countLabel = new Label("Total: " + allCategories.size() + " categorías");
-                countLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
-                countLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #666;");
-                
-                content.getChildren().addAll(
-                    new Label("Selecciona una categoría:"),
-                    table,
-                    infoLabel,
-                    countLabel
-                );
-                
-                dialog.getDialogPane().getStylesheets().add(
-                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
-                dialog.getDialogPane().setContent(content);
-                
-                // Add buttons
-                ButtonType deleteButtonType = new ButtonType("Eliminar", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-                dialog.getDialogPane().getButtonTypes().addAll(deleteButtonType, ButtonType.CANCEL);
-                
-                // Enable/disable delete button based on selection
-                javafx.scene.Node deleteButton = dialog.getDialogPane().lookupButton(deleteButtonType);
-                deleteButton.setDisable(true);
-                
-                table.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
-                    deleteButton.setDisable(newSelection == null);
-                });
-                
-                // Result converter
-                dialog.setResultConverter(dialogButton -> {
-                    if (dialogButton == deleteButtonType) {
-                        return table.getSelectionModel().getSelectedItem();
-                    }
-                    return null;
-                });
-                
-                // Show and get result
-                java.util.Optional<Category> result = dialog.showAndWait();
-                if (result.isPresent()) {
-                    Category selectedCategory = result.get();
-                    
-                    confirmCategoryRemoval(selectedCategory, allCategories);
-                }
-                
-            } catch (SQLException e) {
-                showError("Error", "Error al obtener categorías: " + e.getMessage());
-            }
-        }
-
-        private void confirmCategoryRemoval(Category category, List<Category> categories) throws SQLException {
-            int count = controller.countProductsInCategory(category.getId());
-            List<Category> destinations = categories.stream()
-                .filter(candidate -> candidate.getId() != category.getId())
-                .toList();
-            if (count > 0 && destinations.isEmpty()) {
-                showInfo("No se puede eliminar la categoría",
-                    "Creá otra categoría para trasladar los productos de «" + category.getName() + "».");
-                return;
-            }
-
-            ButtonType remove = new ButtonType("Eliminar", ButtonBar.ButtonData.OK_DONE);
-            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "", remove, ButtonType.CANCEL);
-            confirmation.setTitle("Confirmar eliminación");
-            confirmation.setHeaderText("¿Eliminar la categoría «" + category.getName() + "»?");
-            DialogPane pane = confirmation.getDialogPane();
-            pane.setMinSize(700, 300);
-            pane.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-            ComboBox<Category> destination = new ComboBox<>();
-            if (count > 0) {
-                destination.getItems().addAll(destinations);
-                destination.setPromptText("Seleccioná una categoría");
-                destination.setMaxWidth(Double.MAX_VALUE);
-                destinations.stream().filter(candidate -> candidate.getName().strip().equalsIgnoreCase("Otros"))
-                    .findFirst().ifPresent(destination::setValue);
-                String message = count == 1 ? "Se trasladará 1 producto." : "Se trasladarán " + count + " productos.";
-                Label label = new Label("Categoría de destino");
-                label.setLabelFor(destination);
-                pane.setContent(new VBox(12, new Label(message), label, destination));
-                pane.lookupButton(remove).disableProperty().bind(destination.valueProperty().isNull());
-            } else {
-                confirmation.setContentText("Tiene 0 productos.\nEsta acción no se puede deshacer.");
-            }
-
-            if (confirmation.showAndWait().filter(remove::equals).isPresent()) {
-                Category selected = destination.getValue();
-                Integer destinationId = selected == null ? null : selected.getId();
-                try {
-                    controller.removeCategory(category.getId(), destinationId);
-                    appendOutput("✓ Categoría eliminada: " + category.getName());
-                    updateAllCharts();
-                } catch (SQLException e) {
-                    showError("Error", "No se pudo eliminar la categoría: " + e.getMessage());
-                }
             }
         }
 

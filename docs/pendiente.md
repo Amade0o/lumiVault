@@ -118,13 +118,13 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ## Categorías
 
-### Al reorganizar la interfaz
+### Gestión en la misma ventana
 
-- [ ] **Permitir renombrar categorías** conservando el ID y los productos vinculados. Aplicar la misma comparación de nombres que en el alta, excluyendo la propia categoría. Comprobar que el nuevo nombre aparezca en las listas y en el alta después de reabrir.
+- [x] **Permitir renombrar categorías** conservando el ID y los productos vinculados. Aplicar la misma comparación de nombres que en el alta, excluyendo la propia categoría. Comprobar que el nuevo nombre aparezca en las listas y en el alta después de reabrir.
 - [ ] **Renombrar `categoria prueba`** cuando se defina el nombre. Marcelo la usa. Conservar los 14 productos de la copia y verificar el total vigente en la entrega. Esta decisión reemplaza la propuesta de repartir los artículos y borrar la categoría.
-- [ ] **Permitir cambiar la categoría de un producto existente**, incluso si quedó sin categoría. Verificar por código que se conserve su precio e historial y que solo cambie el vínculo elegido.
-- [ ] **Reunir la lista y las acciones en la misma pantalla.** Mostrar nombre, cantidad y acceso a los productos de cada categoría. Dar menos espacio al ID, reducir el espacio vacío, revisar los iconos y quitar protagonismo a Eliminar. Al terminar o cancelar, volver a la gestión de categorías.
-- [ ] **Revisar los mensajes y las confirmaciones.** Avisar en castellano cuando el nombre esté vacío y permitir corregir el texto tras un error. Al pasar a una sola ventana, conservar el aviso de duplicado y la confirmación con el nombre y la cantidad de productos.
+- [x] **Permitir cambiar la categoría de un producto existente**, incluso si quedó sin categoría. Verificar por código que se conserve su precio e historial y que solo cambie el vínculo elegido.
+- [x] **Reunir la lista y las acciones en la misma pantalla.** Mostrar nombre, cantidad y acceso a los productos de cada categoría. Dar menos espacio al ID, reducir el espacio vacío, revisar los iconos y quitar protagonismo a Eliminar. Al terminar o cancelar, volver a la gestión de categorías.
+- [x] **Revisar los mensajes y las confirmaciones.** Avisar en castellano cuando el nombre esté vacío y permitir corregir el texto tras un error. Conservar el aviso de duplicado y la confirmación con el nombre y la cantidad de productos. «Otros» aparece como destino inicial cuando está disponible. Se verificaron la cancelación y la reversión ante un fallo de la baja en una copia del catálogo de Marcelo.
 
 
 ## Pruebas en el local y entrega

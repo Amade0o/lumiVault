@@ -117,3 +117,5 @@
 }
 .products-back .label { -fx-text-fill: -fx-green-primary; -fx-font-size: 19px; }
 .button.products-back:hover { -fx-background-color: #e3eddc; }
+
+.categories-list { -fx-border-insets: 0 20 14; -fx-background-insets: 0 20 14; -fx-padding: 14 34 28; }

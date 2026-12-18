@@ -10,6 +10,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
@@ -26,6 +27,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import model.Category;
 import model.Product;
 import view.input.PriceInput;
 
@@ -59,6 +61,7 @@ final class ProductsView extends BorderPane {
     private final Label title = label("Gestión de productos", "products-heading");
     private final Button addButton = button("+ Agregar producto");
     private List<Product> catalog = List.of();
+    private Category categoryScope;
 
     ProductsView(Controller controller, Runnable back, Consumer<String> activity) {
         this.controller = controller;
@@ -79,11 +82,13 @@ final class ProductsView extends BorderPane {
         addButton.getStyleClass().add("products-add");
         addButton.setOnAction(event -> showAddForm());
 
+        title.setId("products-title");
+        title.setMinWidth(0);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox titleBar = new HBox(12, title, spacer, addButton);
         titleBar.setAlignment(Pos.CENTER_LEFT);
-        titleBar.visibleProperty().bind(addButton.visibleProperty());
+        titleBar.visibleProperty().bind(centerProperty().isEqualTo(workspace));
         titleBar.managedProperty().bind(titleBar.visibleProperty());
         VBox header = new VBox(8, backButton, titleBar);
         header.getStyleClass().add("products-header");
@@ -120,7 +125,13 @@ final class ProductsView extends BorderPane {
         removeButton.getStyleClass().add("products-danger");
         removeButton.setOnAction(event -> showRemoval(table.getSelectionModel().getSelectedItem()));
 
-        FlowPane actions = new FlowPane(8, 6, edit, removeButton);
+        Button changeCategory = button("Cambiar categoría");
+        changeCategory.setId("product-change-category");
+        changeCategory.getStyleClass().add("products-secondary");
+        changeCategory.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+        changeCategory.setOnAction(event -> showCategoryEditor(table.getSelectionModel().getSelectedItem()));
+
+        FlowPane actions = new FlowPane(8, 6, edit, removeButton, changeCategory);
         selectedName.setId("products-selection");
         selectedPrice.setId("products-selected-price");
         selection.getStyleClass().add("products-selection");
@@ -159,7 +170,9 @@ final class ProductsView extends BorderPane {
 
     private void placeSelection(double width) {
         pseudoClassStateChanged(COMPACT, width < 640);
-        title.setText(width < 640 ? "Productos" : "Gestión de productos");
+        if (categoryScope == null) {
+            title.setText(width < 640 ? "Productos" : "Gestión de productos");
+        }
         boolean wide = width >= 850;
         boolean show = wide || table.getSelectionModel().getSelectedItem() != null;
         selection.setVisible(show);
@@ -177,10 +190,21 @@ final class ProductsView extends BorderPane {
         }
     }
 
+    void limitToCategory(Category category) {
+        categoryScope = category;
+        title.setText("Categoría de " + category.getName());
+        search.setAccessibleText("Buscar productos en esta categoría");
+        search.setPromptText("Buscá dentro de esta categoría");
+    }
+
     void open() {
         showList(null);
         try {
             catalog = controller.getAllProducts();
+            if (categoryScope != null) {
+                catalog = catalog.stream().filter(product -> product.getCategory() != null
+                    && product.getCategory().getId() == categoryScope.getId()).toList();
+            }
             filter();
             message.setText("");
         } catch (SQLException failure) {
@@ -263,7 +287,12 @@ final class ProductsView extends BorderPane {
         count.setText(query.isEmpty()
             ? (shown == 1 ? "1 producto" : shown + " productos")
             : shown + " de " + catalog.size() + " productos");
-        table.setPlaceholder(new Label(catalog.isEmpty() ? "No hay productos para mostrar." : "No se encontraron productos."));
+        String emptyMessage = catalog.isEmpty() ? "No hay productos para mostrar." : "No se encontraron productos.";
+        if (categoryScope != null) {
+            emptyMessage = catalog.isEmpty() ? "Esta categoría no tiene productos."
+                : "No se encontraron productos en esta categoría.";
+        }
+        table.setPlaceholder(new Label(emptyMessage));
     }
 
     private void showAddForm() {
@@ -345,7 +374,70 @@ final class ProductsView extends BorderPane {
         price.selectAll();
     }
 
-    private ScrollPane taskScroll(VBox card) {
+    private void showCategoryEditor(Product product) {
+        ComboBox<Category> destination = new ComboBox<>();
+        destination.setId("product-category-destination");
+        destination.setMaxWidth(Double.MAX_VALUE);
+        destination.setPromptText("Seleccioná una categoría");
+        try {
+            destination.getItems().setAll(controller.getAllCategories());
+        } catch (SQLException failure) {
+            reportFailure(message, "No se pudieron cargar las categorías.", failure);
+            return;
+        }
+        if (destination.getItems().isEmpty()) {
+            message.setText("Creá una categoría desde Administración para asignarla a este producto.");
+            return;
+        }
+
+        Category current = product.getCategory();
+        if (current != null) {
+            destination.getItems().stream().filter(category -> category.getId() == current.getId())
+                .findFirst().ifPresent(destination::setValue);
+        }
+        Label fieldLabel = label("Nueva categoría", "product-field-label");
+        fieldLabel.setLabelFor(destination);
+        Label feedback = label("", "products-error");
+        feedback.visibleProperty().bind(feedback.textProperty().isNotEmpty());
+        feedback.managedProperty().bind(feedback.visibleProperty());
+        Button save = button("Guardar categoría");
+        save.setId("product-category-save");
+        save.setDisable(true);
+        destination.valueProperty().addListener((observable, previous, next) -> {
+            save.setDisable(next == null || (current != null && next.getId() == current.getId()));
+            feedback.setText("");
+        });
+        save.setOnAction(event -> {
+            Category target = destination.getValue();
+            try {
+                controller.changeProductCategory(product.getId(), target.getId());
+            } catch (SQLException failure) {
+                reportFailure(feedback, "No se pudo cambiar la categoría del producto.", failure);
+                return;
+            }
+            product.setCategory(target);
+            if (categoryScope != null) {
+                catalog = catalog.stream().filter(item -> !item.getId().equals(product.getId())).toList();
+            }
+            filter();
+            showList(categoryScope == null ? product : null);
+            String result = "«" + product.getName() + "» ahora está en «" + target.getName() + "».";
+            message.setText(result);
+            activity.accept(result);
+        });
+        Button cancel = button("Cancelar");
+        cancel.getStyleClass().add("products-secondary");
+        cancel.setId("product-category-cancel");
+        cancel.setOnAction(event -> showList(product));
+        VBox card = new VBox(10, label("Cambiar categoría", "products-heading"),
+            label(product.getName(), "products-selection-name"),
+            label("Código " + product.getId() + " · Categoría actual: " + categoryName(product), "products-detail"),
+            fieldLabel, destination, feedback, new FlowPane(8, 8, save, cancel));
+        showTask(taskScroll(card), null);
+        destination.requestFocus();
+    }
+
+    static ScrollPane taskScroll(VBox card) {
         card.getStyleClass().add("products-editor");
         card.setMaxWidth(560);
         StackPane content = new StackPane(card);
@@ -386,10 +478,10 @@ final class ProductsView extends BorderPane {
     }
 
     private void showList(Product selected) {
-        backButton.setText("Volver a Administración");
+        backButton.setText(categoryScope == null ? "Volver a Administración" : "Volver a Categorías");
         setBottom(null);
-        addButton.setVisible(true);
-        addButton.setManaged(true);
+        addButton.setVisible(categoryScope == null);
+        addButton.setManaged(categoryScope == null);
         setCenter(workspace);
         if (selected != null) {
             table.getSelectionModel().select(selected);
@@ -411,7 +503,7 @@ final class ProductsView extends BorderPane {
         return column;
     }
 
-    private static Button button(String text) {
+    static Button button(String text) {
         Button button = new Button(text);
         button.getStyleClass().add("products-action");
         return button;
@@ -421,14 +513,14 @@ final class ProductsView extends BorderPane {
         return product.getCategory() == null ? "Sin categoría" : product.getCategory().getName();
     }
 
-    private static Label label(String text, String style) {
+    static Label label(String text, String style) {
         Label label = new Label(text);
         label.getStyleClass().add(style);
         label.setWrapText(true);
         return label;
     }
 
-    private static void reportFailure(Label label, String message, SQLException failure) {
+    static void reportFailure(Label label, String message, SQLException failure) {
         label.setText(message);
         System.err.println(message + " " + failure.getMessage());
     }

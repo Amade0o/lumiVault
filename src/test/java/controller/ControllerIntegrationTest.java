@@ -66,6 +66,53 @@ class ControllerIntegrationTest {
     }
 
     @Test
+    void renamesCategoryUsingTheSameRulesAsCreation() throws SQLException {
+        Category original = new Category(0, "Iluminacion");
+        controller.executeCommand(CommandType.ADD_CATEGORY, original);
+        controller.executeCommand(CommandType.ADD_CATEGORY, new Category(0, "Otros"));
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("001", "Panel", 100, 150, 2, original));
+        int movements = controller.getAllMovements().size();
+
+        assertThatThrownBy(() -> controller.renameCategory(original.getId(), " OTROS "))
+            .isInstanceOf(SQLException.class).hasMessageContaining("Otros");
+        assertThatThrownBy(() -> controller.renameCategory(original.getId(), " "))
+            .isInstanceOf(SQLException.class).hasMessageContaining("Ingresá un nombre");
+        controller.renameCategory(original.getId(), " Iluminación ");
+
+        Product saved = controller.findProductById("001").orElseThrow();
+        assertThat(saved.getCategory().getId()).isEqualTo(original.getId());
+        assertThat(saved.getCategory().getName()).isEqualTo("Iluminación");
+        assertThat(saved.getSalePrice()).isEqualTo(150);
+        assertThat(controller.getAllMovements()).hasSize(movements);
+    }
+
+    @Test
+    void assignsAnExistingCategoryWithoutChangingProductDetailsOrHistory() throws SQLException {
+        Category destination = new Category(0, "Otros");
+        controller.executeCommand(CommandType.ADD_CATEGORY, destination);
+        controller.executeCommand(CommandType.ADD_PRODUCT, new Product("001", "Panel", 100, 150, 2, destination));
+        // Simula un producto legado con la categoría sin asignar.
+        try (var statement = DatabaseConnection.getInstance().getConnection().createStatement()) {
+            statement.executeUpdate("UPDATE producto SET id_categoria = NULL WHERE id_producto = '001'");
+        }
+        int movements = controller.getAllMovements().size();
+
+        assertThatThrownBy(() -> controller.changeProductCategory("001", 999)).isInstanceOf(SQLException.class);
+        assertThat(controller.findProductById("001").orElseThrow().getCategory()).isNull();
+        assertThatThrownBy(() -> controller.changeProductCategory("999", destination.getId()))
+            .isInstanceOf(SQLException.class);
+        controller.changeProductCategory("001", destination.getId());
+
+        Product saved = controller.findProductById("001").orElseThrow();
+        assertThat(saved.getCategory().getId()).isEqualTo(destination.getId());
+        assertThat(saved.getName()).isEqualTo("Panel");
+        assertThat(saved.getSalePrice()).isEqualTo(150);
+        assertThat(saved.getCostPrice()).isEqualTo(100);
+        assertThat(saved.getStockQuantity()).isEqualTo(2);
+        assertThat(controller.getAllMovements()).hasSize(movements);
+    }
+
+    @Test
     void shouldCountOnlyProductsInTheSelectedCategory() throws SQLException {
         Category lights = new Category(0, "Iluminación");
         Category other = new Category(0, "Otros");

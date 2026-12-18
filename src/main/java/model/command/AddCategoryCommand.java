@@ -8,9 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.text.Normalizer;
 import java.time.LocalDateTime;
-import java.util.Locale;
 
 /**
  * Command to add categories to the database.
@@ -38,7 +36,7 @@ public class AddCategoryCommand extends CatalogCommand {
     }
 
     private int insertCategory(Connection connection) throws SQLException {
-        validateCategory(connection);
+        CategoryNames.validate(connection, categoryToAdd.getName(), 0);
         
         String insertCategorySql = """
             INSERT INTO categoria (nombre)
@@ -75,29 +73,4 @@ public class AddCategoryCommand extends CatalogCommand {
         movementCommand.write(connection);
     }
     
-    private void validateCategory(Connection connection) throws SQLException {
-        String name = categoryToAdd.getName();
-        if (name == null || name.isBlank()) {
-            throw new SQLException("Ingresá un nombre para la categoría.");
-        }
-
-        String candidate = nameForComparison(name);
-        try (Statement statement = connection.createStatement();
-             ResultSet categories = statement.executeQuery("SELECT nombre FROM categoria")) {
-            while (categories.next()) {
-                String existing = categories.getString("nombre");
-                if (candidate.equals(nameForComparison(existing))) {
-                    throw new SQLException("Ya existe la categoría «" + existing + "».");
-                }
-            }
-        }
-    }
-
-    // Solo para comparar. Conserva la ñ y el nombre original en el catálogo.
-    private static String nameForComparison(String name) {
-        String normalized = Normalizer.normalize(name, Normalizer.Form.NFC);
-        return normalized.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT)
-            .replace('á', 'a').replace('é', 'e').replace('í', 'i')
-            .replace('ó', 'o').replace('ú', 'u');
-    }
 }
