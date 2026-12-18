@@ -19,7 +19,7 @@ public class UpdatePriceCommand implements Command {
     
     private final Product product;
     private final Double newCostPrice;
-    private final double newSalePrice;
+    private final Double newSalePrice;
     
     /**
      * Creates a new UpdatePriceCommand.
@@ -29,14 +29,18 @@ public class UpdatePriceCommand implements Command {
      * @param newSalePrice The new sale price
      */
     public UpdatePriceCommand(Product product, double newCostPrice, double newSalePrice) {
-        this(product, Double.valueOf(newCostPrice), newSalePrice);
+        this(product, Double.valueOf(newCostPrice), Double.valueOf(newSalePrice));
     }
 
     public UpdatePriceCommand(Product product, double newSalePrice) {
         this(product, null, newSalePrice);
     }
 
-    private UpdatePriceCommand(Product product, Double newCostPrice, double newSalePrice) {
+    public static UpdatePriceCommand costOnly(Product product, double newCostPrice) {
+        return new UpdatePriceCommand(product, newCostPrice, null);
+    }
+
+    private UpdatePriceCommand(Product product, Double newCostPrice, Double newSalePrice) {
         this.product = product;
         this.newCostPrice = newCostPrice;
         this.newSalePrice = newSalePrice;
@@ -81,7 +85,14 @@ public class UpdatePriceCommand implements Command {
 
     private void savePricesAndHistory(Connection connection) throws SQLException {
         PreviousPrices previous = readPreviousPrices(connection);
-        if (newCostPrice == null && newSalePrice == previous.sale()) {
+        if (newSalePrice == null) {
+            if (newCostPrice == previous.cost()) {
+                return;
+            }
+            if (previous.sale() > 0 && previous.sale() < newCostPrice) {
+                throw new SQLException("El precio de venta no puede ser menor que el de compra.");
+            }
+        } else if (newCostPrice == null && newSalePrice == previous.sale()) {
             return;
         }
         updateProductPrices(connection);
@@ -92,16 +103,16 @@ public class UpdatePriceCommand implements Command {
      * Validates that prices are positive.
      */
     private void validatePrices() throws SQLException {
-        if (!Double.isFinite(newSalePrice) || (newCostPrice != null && !Double.isFinite(newCostPrice))) {
+        if ((newSalePrice != null && !Double.isFinite(newSalePrice)) || (newCostPrice != null && !Double.isFinite(newCostPrice))) {
             throw new SQLException("Los precios de costo y venta deben ser números finitos");
         }
         if (newCostPrice != null && newCostPrice < 0) {
             throw new SQLException("El precio de costo no puede ser negativo");
         }
-        if (newSalePrice < 0) {
+        if (newSalePrice != null && newSalePrice < 0) {
             throw new SQLException("El precio de venta no puede ser negativo");
         }
-        if (newCostPrice != null && newSalePrice > 0 && newSalePrice < newCostPrice) {
+        if (newCostPrice != null && newSalePrice != null && newSalePrice > 0 && newSalePrice < newCostPrice) {
             throw new SQLException("El precio de venta no puede ser menor que el precio de costo");
         }
     }
@@ -127,18 +138,24 @@ public class UpdatePriceCommand implements Command {
      * Updates the product prices in the database.
      */
     private void updateProductPrices(Connection connection) throws SQLException {
-        String updateSql = newCostPrice == null
-            ? "UPDATE producto SET precio_venta = ? WHERE id_producto = ?"
-            : "UPDATE producto SET precio_venta = ?, precio_costo = ? WHERE id_producto = ?";
+        String updateSql;
+        if (newSalePrice == null) {
+            updateSql = "UPDATE producto SET precio_costo = ? WHERE id_producto = ?";
+        } else if (newCostPrice == null) {
+            updateSql = "UPDATE producto SET precio_venta = ? WHERE id_producto = ?";
+        } else {
+            updateSql = "UPDATE producto SET precio_venta = ?, precio_costo = ? WHERE id_producto = ?";
+        }
 
         try (PreparedStatement statement = connection.prepareStatement(updateSql)) {
-            statement.setDouble(1, newSalePrice);
-            if (newCostPrice == null) {
-                statement.setString(2, product.getId());
-            } else {
-                statement.setDouble(2, newCostPrice);
-                statement.setString(3, product.getId());
+            int index = 1;
+            if (newSalePrice != null) {
+                statement.setDouble(index++, newSalePrice);
             }
+            if (newCostPrice != null) {
+                statement.setDouble(index++, newCostPrice);
+            }
+            statement.setString(index, product.getId());
 
             int rowsAffected = statement.executeUpdate();
             if (rowsAffected == 0) {
@@ -162,10 +179,15 @@ public class UpdatePriceCommand implements Command {
             statement.setInt(3, 0);
             statement.setString(4, LocalDateTime.now().toString());
             
-            String observations = newCostPrice == null
-                ? String.format("Actualización de precio de venta: $%.2f → $%.2f", previous.sale(), newSalePrice)
-                : String.format("Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
+            String observations;
+            if (newSalePrice == null) {
+                observations = String.format("Actualización de precio de compra: $%.2f → $%.2f", previous.cost(), newCostPrice);
+            } else if (newCostPrice == null) {
+                observations = String.format("Actualización de precio de venta: $%.2f → $%.2f", previous.sale(), newSalePrice);
+            } else {
+                observations = String.format("Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
                     previous.cost(), newCostPrice, previous.sale(), newSalePrice);
+            }
             statement.setString(5, observations);
             
             statement.executeUpdate();

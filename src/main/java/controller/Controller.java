@@ -70,6 +70,10 @@ public class Controller {
         new UpdatePriceCommand(product, newSalePrice).execute();
     }
 
+    public void updateCostPrice(Product product, double newCostPrice) throws SQLException {
+        UpdatePriceCommand.costOnly(product, newCostPrice).execute();
+    }
+
     // ==================== QUERY METHODS ====================
     
     private static final String SELECT_PRODUCTS_SQL = """

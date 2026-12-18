@@ -102,7 +102,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ## Administración de productos y precios
 
 - [x] **Conservar los costos y cantidades de la base de Marcelo.** La entrega usa el catálogo vigente con los valores cargados por el comercio. Marcelo los actualizará desde la interfaz cuando corresponda.
-- [x] **Cargar, consultar y editar el precio de compra por producto.** El alta ofrece un campo opcional y la ficha de Administración muestra el importe guardado cuando existe. El editor permite habilitar el campo de compra y guardar sin alterar el stock. El alta solicita una categoría y admite el escaneo y el precio de venta pendiente.
+- [x] **Cargar, consultar y editar el precio de compra por producto.** El alta ofrece un campo opcional y la ficha de Administración muestra el importe guardado cuando existe. «Editar precio» ofrece dos botones para elegir compra o venta. Cada formulario guarda únicamente el precio elegido y conserva el stock. El alta solicita una categoría y admite el escaneo y el precio de venta pendiente.
 - [x] **Mostrar el precio de compra en la tabla de Gestión.** Usar un guion (-) si falta y mantener solo la venta en el mostrador.
 - [x] **Verificar la edición de precios con la compra desactivada.** En una copia de Marcelo, se cambió la venta desde JavaFX, se reabrió el catálogo y se cotejaron el costo, el stock y el historial.
 - [ ] **Evaluar una opción general «Usar precio de compra» en Administración.** Queda postergada.
