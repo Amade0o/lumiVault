@@ -30,6 +30,9 @@
      */
     public class MainApp extends Application {
 
+        // El comercio usa el catálogo para consultar precios. El acceso de stock queda oculto.
+        private static final boolean SHOW_STOCK_MENU = false;
+
         private Controller controller;
         private TextArea outputArea;
         private BorderPane mainLayout;
@@ -38,12 +41,6 @@
         private CounterView counterView;
         private Button navigation;
         
-        // Metric cards labels
-        private Label totalProductsValue;
-        private Label totalStockValue;
-        private Label totalValueValue;
-        private Label totalCategoriesValue;
-
         @Override
         public void start(Stage primaryStage) {
             try {
@@ -162,7 +159,6 @@
             if (dashboardView == null) {
                 dashboardView = scrollPage(createDashboard());
             }
-            updateAllCharts();
             mainLayout.setCenter(dashboardView);
             navigation.setText("Volver al mostrador");
         }
@@ -185,184 +181,29 @@
             Label heading = new Label("Administración");
             heading.getStyleClass().add("products-heading");
 
-            // Statistics section
-            VBox statsSection = createStatisticsSection();
-            
-            // Primary action cards section
-            Label primaryActionsTitle = new Label("Acciones Principales");
-            primaryActionsTitle.getStyleClass().add("title-section");
-            primaryActionsTitle.setStyle("-fx-font-size: 20px; -fx-font-weight: 600; -fx-text-fill: #212121; " +
-                                        "-fx-alignment: center; -fx-padding: 16px 0 8px 0;");
-            primaryActionsTitle.setMaxWidth(Double.MAX_VALUE);
-            primaryActionsTitle.setAlignment(Pos.CENTER);
-            
-            TilePane primaryCardGrid = createPrimaryActionCards();
-            
-            // Secondary action cards section
-            Label secondaryActionsTitle = new Label("Otras Acciones");
-            secondaryActionsTitle.getStyleClass().add("title-section");
-            secondaryActionsTitle.setStyle("-fx-font-size: 20px; -fx-font-weight: 600; -fx-text-fill: #212121; " +
-                                        "-fx-alignment: center; -fx-padding: 16px 0 8px 0;");
-            secondaryActionsTitle.setMaxWidth(Double.MAX_VALUE);
-            secondaryActionsTitle.setAlignment(Pos.CENTER);
-            
-            TilePane secondaryCardGrid = createSecondaryActionCards();
-            
+            TilePane cards = createAdministrationCards();
+
             // Recent activity section
             VBox activitySection = createActivitySection();
             
             Label catalogLocation = new Label("Catálogo en uso: " + DatabaseConnection.getInstance().getActiveDatabase());
             catalogLocation.setWrapText(true);
-            dashboard.getChildren().addAll(heading, statsSection, primaryActionsTitle, primaryCardGrid,
-                                        secondaryActionsTitle, secondaryCardGrid, activitySection,
-                                        catalogLocation);
+            dashboard.getChildren().addAll(heading, cards, activitySection, catalogLocation);
             return dashboard;
         }
         
-        /**
-         * Creates statistics section with metric cards
-         */
-        private VBox createStatisticsSection() {
-            VBox section = new VBox(16);
-            
-            Label sectionTitle = new Label("Resumen del Inventario");
-            sectionTitle.getStyleClass().add("title-section");
-            sectionTitle.setStyle("-fx-font-size: 20px; -fx-font-weight: 600; -fx-text-fill: #212121; " +
-                                "-fx-alignment: center; -fx-padding: 0px 0 8px 0;");
-            sectionTitle.setMaxWidth(Double.MAX_VALUE);
-            sectionTitle.setAlignment(Pos.CENTER);
-            
-            TilePane metricsContainer = cardTiles(192);
-
-            // Create 4 metric cards
-            VBox totalProductsCard = createMetricCard("TOTAL PRODUCTOS", "0", "#212121");
-            totalProductsValue = (Label) totalProductsCard.getChildren().get(1);
-            
-            VBox totalStockCard = createMetricCard("STOCK TOTAL", "0", "#2D5016");
-            totalStockValue = (Label) totalStockCard.getChildren().get(1);
-            
-            VBox totalValueCard = createMetricCard("VALOR TOTAL", "$0.00", "#1976D2");
-            totalValueValue = (Label) totalValueCard.getChildren().get(1);
-            
-            VBox totalCategoriesCard = createMetricCard("CATEGORÍAS", "0", "#F57C00");
-            totalCategoriesValue = (Label) totalCategoriesCard.getChildren().get(1);
-            
-            metricsContainer.getChildren().addAll(
-                totalProductsCard, totalStockCard, totalValueCard, totalCategoriesCard
-            );
-            
-            section.getChildren().addAll(sectionTitle, metricsContainer);
-            
-            // Update metrics with actual data
-            updateAllCharts();
-            
-            return section;
-        }
-        
-        /**
-         * Creates a single metric card with title, value, and color
-         */
-        private VBox createMetricCard(String title, String value, String color) {
-            VBox card = new VBox(12);
-            card.setAlignment(Pos.CENTER);
-            card.setPadding(new Insets(20));
-            card.setStyle("-fx-background-color: white; -fx-background-radius: 8px; " +
-                        "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 10, 0, 0, 2);");
-            card.setMinHeight(140);
-            card.setPrefHeight(160);
-            card.setMaxWidth(Double.MAX_VALUE);
-            
-            // Title label
-            Label titleLabel = new Label(title);
-            titleLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: #757575; " +
-                              "-fx-text-alignment: center;");
-            titleLabel.setMaxWidth(Double.MAX_VALUE);
-            titleLabel.setAlignment(Pos.CENTER);
-            
-            // Value label
-            Label valueLabel = new Label(value);
-            valueLabel.setStyle("-fx-font-size: 32px; -fx-font-weight: 700; -fx-text-fill: " + color + ";");
-            valueLabel.setMaxWidth(Double.MAX_VALUE);
-            valueLabel.setAlignment(Pos.CENTER);
-            valueLabel.setWrapText(true);
-            VBox.setVgrow(valueLabel, Priority.ALWAYS);
-            
-            card.getChildren().addAll(titleLabel, valueLabel);
-            
-            return card;
-        }
-
-        
-        /**
-         * Updates the summary dashboard with current metrics
-         */
-        private void updateSummaryDashboard() {
-            try {
-                List<Product> products = controller.getAllProducts();
-                List<Category> categories = controller.getAllCategories();
-                
-                // Calculate metrics
-                int totalProducts = products.size();
-                int totalStock = products.stream()
-                    .mapToInt(Product::getStockQuantity)
-                    .sum();
-                double totalValue = products.stream()
-                    .mapToDouble(p -> p.getStockQuantity() * p.getSalePrice())
-                    .sum();
-                int totalCategories = categories.size();
-                
-                // Update labels
-                totalProductsValue.setText(String.valueOf(totalProducts));
-                totalStockValue.setText(String.valueOf(totalStock));
-                totalValueValue.setText(String.format("$%.2f", totalValue));
-                totalCategoriesValue.setText(String.valueOf(totalCategories));
-                
-            } catch (SQLException e) {
-                System.out.println("Error updating summary dashboard: " + e.getMessage());
-            }
-        }
-        
-        /**
-         * Wraps a node in a card container
-         */
-        private VBox wrapInCard(javafx.scene.Node node, String title) {
-            VBox card = new VBox(12);
-            card.getStyleClass().add("card");
-            card.setPadding(new Insets(20));
-            
-            if (title != null && !title.isEmpty()) {
-                Label cardTitle = new Label(title);
-                cardTitle.getStyleClass().add("title-section");
-                cardTitle.setStyle("-fx-font-size: 16px;");
-                card.getChildren().add(cardTitle);
-            }
-            
-            card.getChildren().add(node);
-            VBox.setVgrow(node, Priority.ALWAYS);
-            
-            return card;
-        }
-        
-        /**
-         * Creates the grid of primary action cards
-         */
-        private TilePane createPrimaryActionCards() {
+        private TilePane createAdministrationCards() {
             TilePane cards = cardTiles(310);
-            cards.getChildren().add(createLargeActionCard("📦", "Gestión de Productos",
-                "Agregar y editar productos del inventario", this::showProductManagement));
-            return cards;
-        }
-
-        private TilePane createSecondaryActionCards() {
-            TilePane cards = cardTiles(280);
             cards.getChildren().addAll(
-                createActionCard("📊", "Movimientos de Stock",
-                    "Registrar entradas y salidas de inventario", this::showStockManagement),
-                createActionCard("📈", "Actualizar gráficos",
-                    "Actualizar los gráficos con datos recientes", this::showReports),
-                createActionCard("📁", "Gestión de Categorías",
+                createLargeActionCard("📦", "Gestión de Productos",
+                    "Agregar productos y editar precios de venta", this::showProductManagement),
+                createLargeActionCard("📁", "Gestión de Categorías",
                     "Crear y administrar categorías de productos", this::showCategoryManagement)
             );
+            if (SHOW_STOCK_MENU) {
+                cards.getChildren().add(createLargeActionCard("📊", "Movimientos de Stock",
+                    "Registrar entradas y salidas", this::showStockManagement));
+            }
             return cards;
         }
 
@@ -373,79 +214,6 @@
             return cards;
         }
 
-        /**
-         * Creates an action card with icon, title, description and action
-         */
-        private VBox createActionCard(String icon, String title, String description, Runnable action) {
-            VBox card = new VBox(8);
-            card.setAlignment(Pos.TOP_LEFT);
-            card.setPadding(new Insets(20));
-            card.setStyle("-fx-background-color: white; -fx-background-radius: 8px; " +
-                        "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 10, 0, 0, 2);");
-            card.setMinHeight(200);
-            card.setPrefHeight(200);
-            card.setMaxHeight(200);
-            card.setMaxWidth(Double.MAX_VALUE);
-            
-            // Icon
-            Label iconLabel = new Label(icon);
-            iconLabel.setStyle("-fx-font-size: 40px;");
-            
-            // Title
-            Label titleLabel = new Label(title);
-            titleLabel.setStyle("-fx-font-size: 17px; -fx-font-weight: 600; -fx-text-fill: #212121;");
-            titleLabel.setWrapText(true);
-            titleLabel.setMaxWidth(Double.MAX_VALUE);
-            
-            // Description
-            Label descLabel = new Label(description);
-            descLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #757575;");
-            descLabel.setWrapText(true);
-            descLabel.setMaxWidth(Double.MAX_VALUE);
-            descLabel.setPrefHeight(40);
-            
-            // Spacer
-            Region spacer = new Region();
-            VBox.setVgrow(spacer, Priority.ALWAYS);
-            
-            // Action button inside the card
-            Button actionBtn = new Button("Abrir");
-            actionBtn.setStyle("-fx-background-color: #2D5016; -fx-text-fill: white; " +
-                            "-fx-font-size: 14px; -fx-font-weight: 500; " +
-                            "-fx-padding: 10px 20px; -fx-background-radius: 4px; " +
-                            "-fx-cursor: hand;");
-            actionBtn.setMaxWidth(Double.MAX_VALUE);
-            actionBtn.setMinWidth(100);
-            actionBtn.setOnAction(e -> action.run());
-            
-            // Hover effect for button
-            actionBtn.setOnMouseEntered(e -> 
-                actionBtn.setStyle("-fx-background-color: #3A6B1D; -fx-text-fill: white; " +
-                                "-fx-font-size: 14px; -fx-font-weight: 500; " +
-                                "-fx-padding: 10px 20px; -fx-background-radius: 4px; " +
-                                "-fx-cursor: hand;"));
-            actionBtn.setOnMouseExited(e -> 
-                actionBtn.setStyle("-fx-background-color: #2D5016; -fx-text-fill: white; " +
-                                "-fx-font-size: 14px; -fx-font-weight: 500; " +
-                                "-fx-padding: 10px 20px; -fx-background-radius: 4px; " +
-                                "-fx-cursor: hand;"));
-            
-            card.getChildren().addAll(iconLabel, titleLabel, descLabel, spacer, actionBtn);
-            
-            // Card hover effect
-            card.setOnMouseEntered(e -> {
-                card.setStyle("-fx-background-color: white; -fx-background-radius: 8px; " +
-                            "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 14, 0, 0, 5); " +
-                            "-fx-cursor: hand;");
-            });
-            card.setOnMouseExited(e -> {
-                card.setStyle("-fx-background-color: white; -fx-background-radius: 8px; " +
-                            "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 10, 0, 0, 2);");
-            });
-            
-            return card;
-        }
-        
         /**
          * Creates a large action card with bigger icon, title, description and action button
          * Used for primary action cards
@@ -579,13 +347,6 @@
             scale.play();
         }
         
-        /**
-         * Updates all dashboard components with current data
-         */
-        private void updateAllCharts() {
-            updateSummaryDashboard();
-        }
-        
         // ========== Action Handlers ==========
         
         private void showCategoryManagement() {
@@ -615,44 +376,19 @@
         }
 
         private void showStockManagement() {
-            Dialog<ButtonType> dialog = new Dialog<>();
-            dialog.setTitle("Movimientos de Stock");
-            dialog.setHeaderText("Registrar Entradas y Salidas");
-            
-            VBox content = new VBox(20);
-            content.setPadding(new Insets(30));
-            
-            Button addStockBtn = new Button("➕ Agregar Stock (Entrada)");
-            addStockBtn.setMaxWidth(Double.MAX_VALUE);
-            addStockBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            addStockBtn.setOnAction(e -> {
-                addStock();
-                dialog.close();
+            ButtonType entry = new ButtonType("Registrar entrada");
+            ButtonType exit = new ButtonType("Registrar salida");
+            Alert menu = new Alert(Alert.AlertType.NONE, "Elegí el tipo de movimiento.",
+                entry, exit, ButtonType.CANCEL);
+            menu.setTitle("Movimientos de stock");
+            menu.setHeaderText("Movimientos de stock");
+            menu.showAndWait().ifPresent(choice -> {
+                if (choice == entry || choice == exit) {
+                    recordStockMovement(choice == entry);
+                }
             });
-            
-            Button removeStockBtn = new Button("➖ Quitar Stock (Salida)");
-            removeStockBtn.setMaxWidth(Double.MAX_VALUE);
-            removeStockBtn.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-padding: 15px; -fx-background-color: #2D5016; -fx-text-fill: white; -fx-background-radius: 5px;");
-            removeStockBtn.setOnAction(e -> {
-                removeStock();
-                dialog.close();
-            });
-            
-            content.getChildren().addAll(addStockBtn, removeStockBtn);
-            
-            dialog.getDialogPane().setContent(content);
-            dialog.getDialogPane().setMinWidth(700);
-            dialog.getDialogPane().setMinHeight(350);
-            dialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-            dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-            dialog.showAndWait();
         }
-        
-        private void showReports() {
-            updateAllCharts();
-            appendOutput("📊 Gráficos actualizados con los datos más recientes");
-        }
-        
+
         private void showSettings() {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("Configuración");
@@ -664,88 +400,36 @@
             alert.showAndWait();
         }
         
-        private void addStock() {
-            String productId = getProductIdWithNameSearch(
-                "Agregar Stock",
-                "Agregar Stock a Producto",
-                "ID del producto (código de barras):"
-            );
-            
-            if (productId != null && !productId.trim().isEmpty()) {
-                TextInputDialog quantityDialog = new TextInputDialog("1");
-                quantityDialog.setTitle("Agregar Stock");
-                quantityDialog.setHeaderText("Cantidad a agregar");
-                quantityDialog.setContentText("Cantidad:");
-                quantityDialog.getDialogPane().setMinWidth(750);
-                quantityDialog.getDialogPane().setMinHeight(320);
-                quantityDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                quantityDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
-
-                quantityDialog.showAndWait().ifPresent(quantityStr -> {
-                    try {
-                        int quantity = Integer.parseInt(quantityStr.trim());
-                        Product product = new Product();
-                        product.setId(productId.trim());
-
-                        Movement movement = new Movement();
-                        movement.setProduct(product);
-                        movement.setQuantity(quantity);
-                        movement.setType(Movement.MovementType.STOCK_ENTRY);
-                        movement.setDescription("Entrada de stock desde interfaz");
-                        movement.setDateTime(null); // Will use current time
-
-                        controller.executeCommand(CommandType.ADD_STOCK, movement);
-                        appendOutput("✓ Stock agregado: " + quantity + " unidades al producto ID " + productId);
-                        updateAllCharts();
-                    } catch (NumberFormatException ex) {
-                        showError("Error", "Cantidad inválida");
-                    } catch (SQLException ex) {
-                        showError("Error", "No se pudo agregar stock: " + ex.getMessage());
-                    }
-                });
+        private void recordStockMovement(boolean entry) {
+            String title = entry ? "Registrar entrada" : "Registrar salida";
+            String productId = getProductIdWithNameSearch(title, title, "Código de barras del producto");
+            if (productId == null || productId.isBlank()) {
+                return;
             }
-        }
 
-        private void removeStock() {
-            String productId = getProductIdWithNameSearch(
-                "Quitar Stock",
-                "Quitar Stock de Producto",
-                "ID del producto (código de barras):"
-            );
-            
-            if (productId != null && !productId.trim().isEmpty()) {
-                TextInputDialog quantityDialog = new TextInputDialog("1");
-                quantityDialog.setTitle("Quitar Stock");
-                quantityDialog.setHeaderText("Cantidad a quitar");
-                quantityDialog.setContentText("Cantidad:");
-                quantityDialog.getDialogPane().setMinWidth(750);
-                quantityDialog.getDialogPane().setMinHeight(320);
-                quantityDialog.getDialogPane().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #000000;");
-                quantityDialog.getEditor().setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-pref-height: 50px;");
+            TextInputDialog quantityDialog = new TextInputDialog("1");
+            quantityDialog.setTitle(title);
+            quantityDialog.setHeaderText(title);
+            quantityDialog.setContentText("Cantidad de unidades:");
+            quantityDialog.showAndWait().ifPresent(text -> {
+                try {
+                    int quantity = Integer.parseInt(text.strip());
+                    Product product = new Product();
+                    product.setId(productId.strip());
 
-                quantityDialog.showAndWait().ifPresent(quantityStr -> {
-                    try {
-                        int quantity = Integer.parseInt(quantityStr.trim());
-                        Product product = new Product();
-                        product.setId(productId.trim());
-
-                        Movement movement = new Movement();
-                        movement.setProduct(product);
-                        movement.setQuantity(quantity);
-                        movement.setType(Movement.MovementType.STOCK_EXIT);
-                        movement.setDescription("Salida de stock desde interfaz");
-                        movement.setDateTime(null); // Will use current time
-
-                        controller.executeCommand(CommandType.REMOVE_STOCK, movement);
-                        appendOutput("✓ Stock quitado: " + quantity + " unidades del producto ID " + productId);
-                        updateAllCharts();
-                    } catch (NumberFormatException ex) {
-                        showError("Error", "Cantidad inválida");
-                    } catch (SQLException ex) {
-                        showError("Error", "No se pudo quitar stock: " + ex.getMessage());
-                    }
-                });
-            }
+                    Movement movement = new Movement();
+                    movement.setProduct(product);
+                    movement.setQuantity(quantity);
+                    movement.setType(entry ? Movement.MovementType.STOCK_ENTRY : Movement.MovementType.STOCK_EXIT);
+                    movement.setDescription(entry ? "Entrada de stock desde interfaz" : "Salida de stock desde interfaz");
+                    controller.executeCommand(entry ? CommandType.ADD_STOCK : CommandType.REMOVE_STOCK, movement);
+                    appendOutput("✓ " + title + ": " + quantity + " unidades para " + product.getId());
+                } catch (NumberFormatException failure) {
+                    showError("Cantidad inválida", "Ingresá un número entero de unidades.");
+                } catch (SQLException failure) {
+                    showError("Error de stock", "No se pudo guardar el movimiento. " + failure.getMessage());
+                }
+            });
         }
 
         private void appendOutput(String text) {

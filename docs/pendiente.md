@@ -95,9 +95,8 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
   - [x] El alta, la edición del precio y la confirmación de baja de Productos se resuelven en la ventana principal. Se puede volver al listado, a Administración o al mostrador.
 - [ ] **Achicar `MainApp` después de mover las pantallas.** Separar la consulta, la edición de productos y la actualización de precios en componentes JavaFX chicos cuando cada pantalla pueda entenderse por sí sola.
 - [x] **Distinguir un producto sin precio de un código desconocido.** Se verificó «Precio sin asignar» con «interruptor x2 negro o blanco», que figura con $0.
-- [ ] **Retirar el stock del uso diario.** Quitar cantidades, altas con stock inicial y acciones de entrada y salida. Si un artículo se agota, conservar el último precio registrado. Marcelo prescinde de estados «disponible», «agotado» o «pedido».
-- [ ] **Eliminar el monto total del inventario** y las estadísticas que dependen del stock.
-- [ ] **Mejorar la sección de resumen.** Decidir qué información merece ese espacio según lo que Marcelo y su padre consultan, y cómo integrarla con el nuevo inicio.
+- [x] **Ocultar el stock en el uso diario.** El alta de JavaFX empieza con stock cero y Administración no muestra el acceso a Movimientos de stock. La opción queda desactivada en `SHOW_STOCK_MENU` y se conserva la función de entradas y salidas, incluida la de consola. Un artículo agotado conserva el último precio registrado.
+- [x] **Eliminar las estadísticas de Administración.** Se retiraron el resumen, los totales de productos, categorías, stock y valor del inventario, y la actualización de gráficos. Administración muestra los accesos de gestión y la actividad reciente.
 - [ ] **Crear o corregir los iconos** del ejecutable, la ventana y los controles que se ven mal.
 
 ## Administración de productos y precios
@@ -132,7 +131,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ### Con el equipo del local
 
 - [ ] **Probar el lector físico del mostrador.** Comprobar que el campo tenga el foco, que reciba dos códigos consecutivos y que muestre el aviso correcto ante un código desconocido. Verificar la consulta y el alta con lector.
-- [ ] **Medir los tiempos en el equipo del local.** Medir desde el escaneo hasta que aparezca el precio y comprobar si la recarga del resumen después de guardar causa demoras perceptibles.
+- [ ] **Medir los tiempos en el equipo del local.** Medir desde el escaneo hasta que aparezca el precio y comprobar si hay demoras perceptibles al guardar un precio y regresar al mostrador.
 - [ ] **Verificar la interfaz en dos tareas reales.** El padre consulta varios precios seguidos. Marcelo entra a Administración, cambia un precio y vuelve al mostrador. Comprobar la legibilidad en la pantalla del negocio.
 - [ ] **Comprobar los iconos en Windows 10 Pro.** Revisar el ejecutable, la ventana y los controles corregidos.
 
