@@ -47,6 +47,8 @@
 .catalog-table .products-price-column .label { -fx-alignment: center-right; }
 .catalog-table .table-cell.products-cost-column,
 .catalog-table .table-cell.products-price-column { -fx-alignment: center-right; }
-.catalog-table .table-cell.products-price-column {
-    -fx-font-weight: bold;
+.catalog-table .catalog-sale-date {
+    -fx-text-fill: #595959;
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
 }

@@ -59,7 +59,6 @@ final class ProductsView extends BorderPane {
     private final Label selectedDetails = label("Elegí un producto de la lista para ver su precio y las acciones disponibles.", "products-detail");
     private final Label selectedPrice = label("", "products-selection-price");
     private static final DateTimeFormatter SALE_DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private final Label selectedSaleDate = label("", "products-detail");
     private final Label selectedCost = label("", "products-detail");
     private final Label count = label("", "products-detail");
     private final Label title = label("Gestión de productos", "products-heading");
@@ -146,7 +145,7 @@ final class ProductsView extends BorderPane {
         selection.getStyleClass().add("products-selection");
         selection.setMaxHeight(Region.USE_PREF_SIZE);
         BorderPane.setAlignment(selection, Pos.TOP_RIGHT);
-        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedSaleDate, selectedCost);
+        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedCost);
         table.getSelectionModel().selectedItemProperty().addListener((observable, previous, product) ->
             showSelection(product, actions));
         showSelection(null, actions);
@@ -174,10 +173,6 @@ final class ProductsView extends BorderPane {
         selectedPrice.setText(selected ? "Precio de venta  " + formatPrice(product.getSalePrice()) : "");
         selectedPrice.setVisible(selected);
         selectedPrice.setManaged(selected);
-        boolean hasSaleDate = selected && product.getSalePriceChangedOn() != null;
-        selectedSaleDate.setText(hasSaleDate ? "Último cambio de venta  " + SALE_DATE_FORMAT.format(product.getSalePriceChangedOn()) : "");
-        selectedSaleDate.setVisible(hasSaleDate);
-        selectedSaleDate.setManaged(hasSaleDate);
         boolean hasCost = selected && product.getCostPrice() > 0;
         selectedCost.setText(hasCost ? "Precio de compra  " + formatPrice(product.getCostPrice()) : "");
         selectedCost.setVisible(hasCost);
@@ -270,9 +265,10 @@ final class ProductsView extends BorderPane {
             }
         });
         TableColumn<Product, String> category = column("Categoría", ProductsView::categoryName, 103, 160);
-        TableColumn<Product, Double> price = column("Precio de venta", Product::getSalePrice, 114, 146);
+        TableColumn<Product, Product> price = column("Precio de venta", Function.identity(), 114, 146);
+        price.setComparator(Comparator.comparingDouble(Product::getSalePrice));
         price.getStyleClass().add("products-price-column");
-        price.setCellFactory(ignored -> priceCell("Sin asignar"));
+        price.setCellFactory(ignored -> salePriceCell());
         TableColumn<Product, Double> cost = column("Precio de compra", Product::getCostPrice, 92, 146);
         cost.getStyleClass().add("products-cost-column");
         cost.setCellFactory(ignored -> priceCell("-"));
@@ -569,6 +565,38 @@ final class ProductsView extends BorderPane {
             table.scrollTo(selected);
         }
         search.requestFocus();
+    }
+
+    private TableCell<Product, Product> salePriceCell() {
+        return new TableCell<>() {
+            private final Label amount = label("", "catalog-item-price");
+            private final Label date = label("", "catalog-sale-date");
+            private final VBox detail = new VBox(1, amount, date);
+
+            {
+                detail.setAlignment(Pos.CENTER_RIGHT);
+                date.managedProperty().bind(date.visibleProperty());
+            }
+
+            @Override
+            protected void updateItem(Product product, boolean empty) {
+                super.updateItem(product, empty);
+                if (empty || product == null) {
+                    setGraphic(null);
+                    setTooltip(null);
+                    setAccessibleText(null);
+                    return;
+                }
+                amount.setText(formatPrice(product.getSalePrice()));
+                boolean dated = product.getSalePriceChangedOn() != null;
+                date.setText(dated ? SALE_DATE_FORMAT.format(product.getSalePriceChangedOn()) : "");
+                date.setVisible(dated);
+                String description = dated ? "Último cambio de venta: " + date.getText() : "";
+                setTooltip(dated ? new Tooltip(description) : null);
+                setAccessibleText(dated ? amount.getText() + ". " + description : amount.getText());
+                setGraphic(detail);
+            }
+        };
     }
 
     private TableCell<Product, Double> priceCell(String unassigned) {
