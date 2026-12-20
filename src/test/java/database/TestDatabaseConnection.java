@@ -46,6 +46,7 @@ public class TestDatabaseConnection {
                     nombre TEXT NOT NULL UNIQUE,
                     precio_costo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
                     precio_venta DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                    fecha_cambio_venta VARCHAR(10),
                     cantidad_stock INTEGER NOT NULL DEFAULT 0,
                     id_categoria INTEGER,
                     FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria) ON DELETE SET NULL

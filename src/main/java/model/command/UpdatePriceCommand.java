@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
+import java.time.LocalDate;
 
 /**
  * Command to update product prices in the database.
@@ -94,7 +95,8 @@ public class UpdatePriceCommand implements Command {
         } else if (newCostPrice == null && newSalePrice == previous.sale()) {
             return;
         }
-        updateProductPrices(connection);
+        boolean saleChanged = newSalePrice != null && newSalePrice != previous.sale();
+        updateProductPrices(connection, saleChanged);
         recordPriceChangeMovement(connection, previous);
     }
     
@@ -136,20 +138,21 @@ public class UpdatePriceCommand implements Command {
     /**
      * Updates the product prices in the database.
      */
-    private void updateProductPrices(Connection connection) throws SQLException {
+    private void updateProductPrices(Connection connection, boolean saleChanged) throws SQLException {
         String updateSql;
-        if (newSalePrice == null) {
+        if (!saleChanged) {
             updateSql = "UPDATE producto SET precio_costo = ? WHERE id_producto = ?";
         } else if (newCostPrice == null) {
-            updateSql = "UPDATE producto SET precio_venta = ? WHERE id_producto = ?";
+            updateSql = "UPDATE producto SET precio_venta = ?, fecha_cambio_venta = ? WHERE id_producto = ?";
         } else {
-            updateSql = "UPDATE producto SET precio_venta = ?, precio_costo = ? WHERE id_producto = ?";
+            updateSql = "UPDATE producto SET precio_venta = ?, fecha_cambio_venta = ?, precio_costo = ? WHERE id_producto = ?";
         }
 
         try (PreparedStatement statement = connection.prepareStatement(updateSql)) {
             int index = 1;
-            if (newSalePrice != null) {
+            if (saleChanged) {
                 statement.setDouble(index++, newSalePrice);
+                statement.setString(index++, LocalDate.now().toString());
             }
             if (newCostPrice != null) {
                 statement.setDouble(index++, newCostPrice);

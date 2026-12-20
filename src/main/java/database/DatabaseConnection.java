@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -121,6 +122,7 @@ public class DatabaseConnection {
                 nombre TEXT NOT NULL UNIQUE,
                 precio_costo REAL NOT NULL DEFAULT 0,
                 precio_venta REAL NOT NULL DEFAULT 0,
+                fecha_cambio_venta TEXT,
                 cantidad_stock INTEGER NOT NULL DEFAULT 0,
                 id_categoria INTEGER,
                 FOREIGN KEY (id_categoria) REFERENCES categoria(id_categoria)
@@ -143,6 +145,7 @@ public class DatabaseConnection {
             statement.execute("PRAGMA foreign_keys = ON");
             statement.execute(createCategoryTableSql);
             statement.execute(createProductTableSql);
+            ensureSalePriceDateColumn(connection);
             statement.execute(createMovementTableSql);
             statement.execute("""
                 CREATE INDEX IF NOT EXISTS idx_movimiento_alta_producto ON movimiento(id_producto, id_movimiento)
@@ -152,6 +155,26 @@ public class DatabaseConnection {
         }
     }
     
+    private static void ensureSalePriceDateColumn(Connection connection) throws SQLException {
+        if (hasSalePriceDateColumn(connection)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE producto ADD COLUMN fecha_cambio_venta TEXT");
+        } catch (SQLException failure) {
+            // Otra instancia puede haber actualizado la misma base entre la consulta y el ALTER.
+            if (!hasSalePriceDateColumn(connection)) {
+                throw failure;
+            }
+        }
+    }
+
+    private static boolean hasSalePriceDateColumn(Connection connection) throws SQLException {
+        try (ResultSet columns = connection.getMetaData().getColumns(null, null, "producto", "fecha_cambio_venta")) {
+            return columns.next();
+        }
+    }
+
     // Redirige las consultas de las pruebas a una base separada.
     public static void setTestConnection(Connection testConn) {
         testConnection = testConn;

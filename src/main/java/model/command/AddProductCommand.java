@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -39,8 +40,8 @@ public class AddProductCommand extends CatalogCommand {
         }
         
         String insertProductSql = """
-            INSERT INTO producto (id_producto, nombre, precio_costo, precio_venta, cantidad_stock, id_categoria)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO producto (id_producto, nombre, precio_costo, precio_venta, cantidad_stock, id_categoria, fecha_cambio_venta)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """;
         
         try (PreparedStatement statement = connection.prepareStatement(insertProductSql)) {
@@ -49,6 +50,7 @@ public class AddProductCommand extends CatalogCommand {
             statement.setDouble(3, productToAdd.getCostPrice());
             statement.setDouble(4, productToAdd.getSalePrice());
             statement.setInt(5, 0);
+            statement.setString(7, productToAdd.getSalePrice() > 0 ? LocalDate.now().toString() : null);
             
             if (productToAdd.getCategory() != null) {
                 statement.setInt(6, productToAdd.getCategory().getId());

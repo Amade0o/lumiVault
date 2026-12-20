@@ -1,5 +1,7 @@
 package model;
 
+import java.time.LocalDate;
+
 /**
  * Represents a product in the inventory system.
  * Contains pricing, stock quantity and category information.
@@ -20,6 +22,7 @@ public class Product {
 
     private double costPrice;
     private double salePrice;
+    private LocalDate salePriceChangedOn;
     private int stockQuantity;
     private Category category;
 
@@ -56,6 +59,14 @@ public class Product {
         return salePrice; 
     }
     
+    public LocalDate getSalePriceChangedOn() {
+        return salePriceChangedOn;
+    }
+
+    public void setSalePriceChangedOn(LocalDate date) {
+        salePriceChangedOn = date;
+    }
+
     public int getStockQuantity() { 
         return stockQuantity; 
     }

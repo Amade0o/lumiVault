@@ -85,6 +85,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ## Mostrador e interfaz
 
 - [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer. La revisión de desarrollo ya cubrió las 14 pantallas principales en dos tamaños. Resta validar las fuentes, los iconos y el escalado del equipo del local.
+  - [ ] Aplicar revision Mili por whatsapp y bloc de notas. Hacerlo como parte de la revisión gráfica global de la aplicación.
 - [x] **Organizar el alta de productos y documentar el diseño.** Identificación y precios con vista previa en vivo, validación en línea y navegación secundaria con destino explícito. Las reglas compartidas están en [diseno.md](diseno.md).
 - [x] **Equilibrar consulta y administración en el inicio.** JavaFX abre en el mostrador con foco en el código, nombre y precio grandes en el resultado y «Administrar» visible. Se revisó la presentación normal y angosta.
 - [x] **Consultar precios por código y nombre en la misma pantalla.** Se cotejaron los 160 productos de una copia. La consulta devuelve el foco al código y limpia el resultado previo si el código es desconocido o falla la lectura.
@@ -119,7 +120,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [x] **Verificar los códigos en la edición por lote.** Verificado en JavaFX con una copia de Marcelo y con pruebas SQLite para códigos parecidos y ceros iniciales. Se comprobaron los tres alcances, la persistencia tras reabrir y la reversión ante un fallo al guardar el historial.
 - [x] **Definir y probar el redondeo del ajuste por porcentaje.** Se redondea al centavo más cercano y el medio centavo se redondea hacia arriba. Una baja debe ser menor al 100 % y ningún precio asignado puede pasar a cero por redondeo.
 - [ ] **Evaluar si conviene deshacer el último ajuste masivo.** Por ahora la vista previa permite volver al ajuste o cancelar antes de confirmar.
-- [ ] **Guardar la fecha del último cambio del precio de venta.** Conservar el precio aunque el artículo lleve tiempo agotado. Mostrar la fecha únicamente al abrir su detalle en Administración; la consulta con lector debe seguir mostrando el precio sin agregar ruido. Actualizar la fecha cuando cambie efectivamente el precio de venta, incluso por lote. Conservar la fecha al importar la base o editar solo el costo. Para productos históricos sin fecha confiable, dejarla sin informar.
+- [x] **Guardar la fecha del último cambio del precio de venta.** Conservar el precio aunque el artículo lleve tiempo agotado. Mostrar la fecha únicamente al abrir su detalle en Administración; la consulta con lector debe seguir mostrando el precio sin agregar ruido. Actualizar la fecha cuando cambie efectivamente el precio de venta, incluso por lote. Conservar la fecha al importar la base o editar solo el costo. En una copia se verificaron los 160 productos históricos sin fecha al migrar, la fecha en la ficha tras editar, el ajuste por lote y la persistencia al reabrir.
 
 ## Categorías
 

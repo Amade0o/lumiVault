@@ -12,6 +12,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -84,7 +85,7 @@ public class Controller {
     
     private static final String SELECT_PRODUCTS_SQL = """
         SELECT p.id_producto, p.nombre, p.precio_costo, p.precio_venta,
-               p.cantidad_stock, p.id_categoria,
+               p.cantidad_stock, p.id_categoria, p.fecha_cambio_venta,
                c.nombre AS categoria_nombre, %s AS id_alta
         FROM producto p
         LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
@@ -128,6 +129,10 @@ public class Controller {
         product.setName(resultSet.getString("nombre"));
         product.setCostPrice(resultSet.getDouble("precio_costo"));
         product.setSalePrice(resultSet.getDouble("precio_venta"));
+        String date = resultSet.getString("fecha_cambio_venta");
+        if (date != null) {
+            product.setSalePriceChangedOn(LocalDate.parse(date));
+        }
         product.setStockQuantity(resultSet.getInt("cantidad_stock"));
 
         int categoryId = resultSet.getInt("id_categoria");

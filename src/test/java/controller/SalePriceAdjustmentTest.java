@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.sql.Connection;
@@ -43,6 +44,27 @@ class SalePriceAdjustmentTest {
     void tearDown() throws SQLException {
         DatabaseConnection.clearTestConnection();
         connection.close();
+    }
+
+    @Test
+    void datesOnlyEffectiveSaleChanges() throws SQLException {
+        LocalDate today = LocalDate.now();
+        assertThat(product("123").getSalePriceChangedOn()).isEqualTo(today);
+        assertThat(product("00800").getSalePriceChangedOn()).isNull();
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE producto SET fecha_cambio_venta = '2020-01-02' WHERE id_producto = '123'");
+        }
+        Product existing = product("123");
+        controller.updatePrice(existing, 2, 200);
+        controller.updateCostPrice(existing, 3);
+        controller.updateSalePrice(existing, 200);
+        assertThat(product("123").getSalePriceChangedOn()).isEqualTo(LocalDate.of(2020, 1, 2));
+
+        controller.updateSalePrices(SalePriceAdjustment.preview(controller.getAllProducts(), "10"));
+        assertThat(product("123").getSalePriceChangedOn()).isEqualTo(today);
+        assertThat(product("00800").getSalePriceChangedOn()).isNull();
+        controller.updateSalePrice(product("00800"), 50);
+        assertThat(product("00800").getSalePriceChangedOn()).isEqualTo(today);
     }
 
     @Test
@@ -87,6 +109,9 @@ class SalePriceAdjustmentTest {
 
     @Test
     void rollsBackEarlierRowsWhenAHistoryWriteFails() throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE producto SET fecha_cambio_venta = NULL");
+        }
         var preview = SalePriceAdjustment.preview(List.of(product("00123"), product("123")), "10");
         try (var statement = connection.createStatement()) {
             statement.execute("""
@@ -99,6 +124,8 @@ class SalePriceAdjustmentTest {
         assertThatThrownBy(() -> controller.updateSalePrices(preview)).isInstanceOf(SQLException.class);
         assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
         assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(product("00123").getSalePriceChangedOn()).isNull();
+        assertThat(product("123").getSalePriceChangedOn()).isNull();
         assertThat(priceHistory("00123")).isEmpty();
         assertThat(priceHistory("123")).isEmpty();
     }

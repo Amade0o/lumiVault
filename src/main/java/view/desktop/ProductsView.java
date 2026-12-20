@@ -32,6 +32,7 @@ import view.input.PriceInput;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
 import java.text.NumberFormat;
 import java.util.Comparator;
 import java.util.List;
@@ -57,6 +58,8 @@ final class ProductsView extends BorderPane {
     private final Label selectedName = label("Ningún producto seleccionado", "products-selection-name");
     private final Label selectedDetails = label("Elegí un producto de la lista para ver su precio y las acciones disponibles.", "products-detail");
     private final Label selectedPrice = label("", "products-selection-price");
+    private static final DateTimeFormatter SALE_DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private final Label selectedSaleDate = label("", "products-detail");
     private final Label selectedCost = label("", "products-detail");
     private final Label count = label("", "products-detail");
     private final Label title = label("Gestión de productos", "products-heading");
@@ -143,7 +146,7 @@ final class ProductsView extends BorderPane {
         selection.getStyleClass().add("products-selection");
         selection.setMaxHeight(Region.USE_PREF_SIZE);
         BorderPane.setAlignment(selection, Pos.TOP_RIGHT);
-        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedCost);
+        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedSaleDate, selectedCost);
         table.getSelectionModel().selectedItemProperty().addListener((observable, previous, product) ->
             showSelection(product, actions));
         showSelection(null, actions);
@@ -171,6 +174,10 @@ final class ProductsView extends BorderPane {
         selectedPrice.setText(selected ? "Precio de venta  " + formatPrice(product.getSalePrice()) : "");
         selectedPrice.setVisible(selected);
         selectedPrice.setManaged(selected);
+        boolean hasSaleDate = selected && product.getSalePriceChangedOn() != null;
+        selectedSaleDate.setText(hasSaleDate ? "Último cambio de venta  " + SALE_DATE_FORMAT.format(product.getSalePriceChangedOn()) : "");
+        selectedSaleDate.setVisible(hasSaleDate);
+        selectedSaleDate.setManaged(hasSaleDate);
         boolean hasCost = selected && product.getCostPrice() > 0;
         selectedCost.setText(hasCost ? "Precio de compra  " + formatPrice(product.getCostPrice()) : "");
         selectedCost.setVisible(hasCost);
@@ -531,19 +538,20 @@ final class ProductsView extends BorderPane {
         try {
             if (editingCost) {
                 controller.updateCostPrice(product, amount);
-                product.setCostPrice(amount);
             } else {
                 controller.updateSalePrice(product, amount);
-                product.setSalePrice(amount);
             }
         } catch (SQLException failure) {
             reportFailure(feedback, "No se pudo guardar el precio. El cambio no se aplicó.", failure);
             return;
         }
-        filter();
         activity.accept("Precio guardado: " + product.getName());
-        showList(product);
-        message.setText("Precio guardado para «" + product.getName() + "».");
+        open();
+        if (message.getText().isEmpty()) {
+            visibleProducts.stream().filter(item -> item.getId().equals(product.getId()))
+                .findFirst().ifPresent(this::showList);
+            message.setText("Precio guardado para «" + product.getName() + "».");
+        }
     }
 
     private static String priceText(double price) {
