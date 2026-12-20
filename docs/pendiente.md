@@ -85,7 +85,13 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ## Mostrador e interfaz
 
 - [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer. La revisión de desarrollo ya cubrió las 14 pantallas principales en dos tamaños. Resta validar las fuentes, los iconos y el escalado del equipo del local.
-  - [ ] Aplicar revision Mili por whatsapp y bloc de notas. Hacerlo como parte de la revisión gráfica global de la aplicación.
+  - [x] Aplicar al mostrador la revisión de Mili sobre el selector, la distancia a Buscar y la distribución del resultado. En JavaFX se cotejaron los 160 nombres e importes de una copia por código en paneles de 380 y 700 px, la recuperación del foco, el aviso de código desconocido y la búsqueda por nombre. La lectura de pie con el monitor del local sigue pendiente.
+  - Grupos propuestos para las siguientes ramas, a priorizar con Marcelo antes de implementarlos:
+    1. Productos y Categorías. Recorrer búsqueda, selección, filtro por categoría y regreso. Revisar ambas tablas juntas en la hoja de estilos compartida.
+    2. Alta y edición individual. Seguir la carga con lector, la vista previa que verá el cajero, la corrección de errores y el guardado de precio.
+    3. Actualización por lote. Verificar que Marcelo reconozca el alcance y pueda comparar el precio anterior con el nuevo antes de confirmar.
+    4. Stock y portada de Administración. Revisar entrada y salida, accesos según frecuencia real, actividad reciente y retorno al mostrador con foco en el lector.
+  - Para cada grupo autorizado, crear su rama desde la versión integrada de `v2`. El responsable prepara los archivos, hace el commit, el push y el merge.
 - [x] **Organizar el alta de productos y documentar el diseño.** Identificación y precios con vista previa en vivo, validación en línea y navegación secundaria con destino explícito. Las reglas compartidas están en [diseno.md](diseno.md).
 - [x] **Equilibrar consulta y administración en el inicio.** JavaFX abre en el mostrador con foco en el código, nombre y precio grandes en el resultado y «Administrar» visible. Se revisó la presentación normal y angosta.
 - [x] **Consultar precios por código y nombre en la misma pantalla.** Se cotejaron los 160 productos de una copia. La consulta devuelve el foco al código y limpia el resultado previo si el código es desconocido o falla la lectura.

@@ -116,7 +116,14 @@
     -fx-border-width: 3px 1px 1px 1px;
 }
 .label.counter-product { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -fx-text-primary; }
-.label.counter-price { -fx-font-size: 40px; -fx-font-weight: bold; -fx-text-fill: -fx-green-primary; }
+.label.counter-price {
+    -fx-background-color: -fx-bg-primary;
+    -fx-background-radius: 8px;
+    -fx-padding: 10 16;
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-green-primary;
+}
 .label.counter-status { -fx-font-size: 16px; -fx-text-fill: #595959; }
 .counter .list-view {
     -fx-background-color: white;
@@ -135,7 +142,7 @@
 .counter-content:compact { -fx-padding: 12 14; }
 .counter-content:compact .counter { -fx-spacing: 10; }
 .counter-content:compact .counter-heading { -fx-font-size: 24px; }
-.counter-content:compact .counter-form { -fx-padding: 12; -fx-spacing: 6; }
+.counter-content:compact .counter-form { -fx-padding: 14; -fx-spacing: 18; }
 .counter-content:compact .counter-result { -fx-padding: 12; -fx-spacing: 4; }
 .counter-content:compact .text-field { -fx-pref-height: 40px; -fx-font-size: 16px; }
 .counter-content:compact .counter-product { -fx-font-size: 20px; }

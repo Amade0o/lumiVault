@@ -13,6 +13,14 @@ El padre de Marcelo atiende el mostrador. Tiene que poder escanear, leer el prec
 - Mantener «Administrar» visible arriba a la derecha y ofrecer desde allí el regreso al mostrador. Evitar accesos duplicados a la búsqueda. Un botón de regreso local indica el destino, queda a mano y tiene menor peso que guardar.
 - Mostrar los errores de arranque, las opciones de selección y la información de los productos en la ventana principal. Resolver consultas, altas, ediciones, bajas, errores y confirmaciones en una ventana. Permitir volver o cancelar sin escribir en el catálogo. Conservar filtro y selección cuando corresponda. Al regresar al mostrador, recuperar el foco del lector.
 
+## Criterios de la revisión de Mili
+
+El padre de Marcelo lee el precio de pie y busca por nombre él mismo cuando falta la etiqueta. En el mostrador, separar la elección del modo de la carga del dato. Mantener juntos la etiqueta, el campo y Buscar. Dimensionar la entrada para que se lean los códigos largos del catálogo. En una ventana más ancha, el botón sigue junto al campo.
+
+Cada resultado identifica un solo artículo. Agrupar el nombre completo y el código sobre blanco y ubicar el precio en un recuadro gris a la derecha. Si falta ancho, pasar ese recuadro debajo de la identificación. Mantener el importe fácil de localizar de una consulta a la siguiente. Los avisos ocupan el espacio del resultado y retiran la ficha previa. Validar la lectura de pie a la distancia y al escalado reales del local.
+
+Para futuras vistas, agrupar por tarea antes de aumentar tamaños de letra. Limitar el recorrido entre un campo y su acción y conservar la misma disposición para datos equivalentes. En una tabla, la alineación de columnas ya permite comparar importes entre artículos. La ficha de lectura individual y la tabla de gestión cumplen funciones distintas.
+
 ## Administración
 
 - Identificar el menú con el título «Administración» y mostrar el nombre y código del producto al abrir «Editar precio». Ofrecer dos botones, «Precio de venta» y «Precio de compra». Cada uno abre un formulario con el importe actual y un solo campo de edición. Si se abre una acción desde un listado por categoría, nombrar esa categoría en el botón de regreso.

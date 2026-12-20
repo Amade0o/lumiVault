@@ -2,6 +2,7 @@ package view.desktop;
 
 import controller.Controller;
 import javafx.beans.binding.Bindings;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -12,6 +13,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -38,7 +40,9 @@ final class CounterView extends VBox {
     private final Button viewPrice = new Button("Ver precio");
     private final Label matchCount = label("", "catalog-item-code");
     private final ListView<Product> matches = new ListView<>();
-    private final VBox result = new VBox(8, productName, price, status);
+    private final Label productCode = label("", "counter-status");
+    private final BorderPane productCard = new BorderPane();
+    private final VBox result = new VBox(productCard, status);
     private List<Product> catalog = List.of();
     private boolean byName;
 
@@ -46,7 +50,7 @@ final class CounterView extends VBox {
         this.controller = controller;
         getStyleClass().add("counter");
         setMinWidth(0);
-        setMaxWidth(840);
+        setMaxWidth(700);
 
         input.setId("counter-input");
         input.setMinWidth(0);
@@ -59,6 +63,8 @@ final class CounterView extends VBox {
         input.setOnAction(event -> submit());
 
         HBox controls = new HBox(10, input, search);
+        controls.setMaxWidth(Region.USE_PREF_SIZE);
+        input.setPrefColumnCount(22);
         HBox.setHgrow(input, Priority.ALWAYS);
         codeMode.setId("counter-mode-code");
         nameMode.setId("counter-mode-name");
@@ -100,7 +106,18 @@ final class CounterView extends VBox {
         price.setId("counter-price");
         status.setId("counter-status");
         configureMatches();
-        VBox form = new VBox(10, modeSelector, inputLabel, controls);
+        VBox identity = new VBox(6, productName, productCode);
+        identity.setMinWidth(0);
+        identity.setAlignment(Pos.CENTER_LEFT);
+        productCard.setCenter(identity);
+        price.setMaxWidth(300);
+        BorderPane.setAlignment(price, Pos.CENTER_LEFT);
+        productCard.widthProperty().addListener((observable, previous, width) ->
+            placePrice(width.doubleValue()));
+        placePrice(0);
+
+        VBox field = new VBox(8, inputLabel, controls);
+        VBox form = new VBox(22, modeSelector, field);
         form.getStyleClass().add("counter-form");
         getChildren().addAll(label("Consultar precio", "counter-heading"), form, matchCount, matches, viewPrice, result);
         input.textProperty().addListener((observable, previous, current) -> {
@@ -116,6 +133,18 @@ final class CounterView extends VBox {
         });
         setByName(false);
         showMessage("Listo para escanear. Si escribís el código, presioná Enter.");
+    }
+
+    private void placePrice(double width) {
+        if (width < 520) {
+            productCard.setRight(null);
+            productCard.setBottom(price);
+            BorderPane.setMargin(price, new Insets(12, 0, 0, 0));
+        } else {
+            productCard.setBottom(null);
+            productCard.setRight(price);
+            BorderPane.setMargin(price, new Insets(0, 0, 0, 18));
+        }
     }
 
     void activate() {
@@ -185,9 +214,9 @@ final class CounterView extends VBox {
                 productName.setText(product.getName());
                 price.setText(formatPrice(product));
                 price.setAccessibleText(product.getSalePrice() > 0 ? "Precio de venta " + price.getText() : price.getText());
-                status.setText("Código " + product.getId());
-                setVisible(productName, true);
-                setVisible(price, true);
+                productCode.setText("Código " + product.getId());
+                setVisible(status, false);
+                setVisible(productCard, true);
             }
         } catch (SQLException failure) {
             showError(failure);
@@ -259,8 +288,8 @@ final class CounterView extends VBox {
     private void showMessage(String message) {
         productName.setText("");
         price.setText("");
-        setVisible(productName, false);
-        setVisible(price, false);
+        setVisible(productCard, false);
+        setVisible(status, true);
         status.setText(message);
     }
 

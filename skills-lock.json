@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "javafx-architecture-frameworks": {
+      "source": "JohannesRabauer/javafx-skills",
+      "sourceType": "github",
+      "skillPath": "skills/javafx-architecture-frameworks/SKILL.md",
+      "computedHash": "3af59fe39fe0fe92805edc7fe329071147288e38910ff3a2d20e2aba459f7848"
+    },
+    "javafx-data-visualization-dashboards": {
+      "source": "JohannesRabauer/javafx-skills",
+      "sourceType": "github",
+      "skillPath": "skills/javafx-data-visualization-dashboards/SKILL.md",
+      "computedHash": "8c942d9bfd5d2ce72b3c4a66964b93a54211cdcabe70fb5588959c84e67fe135"
+    },
+    "javafx-theming-icons-styling": {
+      "source": "JohannesRabauer/javafx-skills",
+      "sourceType": "github",
+      "skillPath": "skills/javafx-theming-icons-styling/SKILL.md",
+      "computedHash": "970b5b14c634ed136c77fb66cb444ce70142bae8612587ca683af70877df3743"
+    },
+    "javafx-ui-layout-navigation": {
+      "source": "JohannesRabauer/javafx-skills",
+      "sourceType": "github",
+      "skillPath": "skills/javafx-ui-layout-navigation/SKILL.md",
+      "computedHash": "3e4f89c9838814db4a88f258e100dd9406172f148859208d075b24ed7c78a83c"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "35c1c9e7c74090d17854f00d99ee46eaf34ede6f1dea350c0511d42dd86a1d7f"
+    }
+  }
+}
