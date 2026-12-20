@@ -14,10 +14,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Command for querying movements in the database.
- * Implements the Command Pattern for read operations.
+ * Reads movement history and records price changes.
  */
 public class MovementCommand {
+
+    static void recordSalePriceChange(Connection connection, String code, double previous, double next) throws SQLException {
+        String description = String.format("Actualización de precio de venta: $%.2f → $%.2f", previous, next);
+        recordPriceChange(connection, code, description);
+    }
+
+    static void recordPriceChange(Connection connection, String code, String description) throws SQLException {
+        String sql = """
+            INSERT INTO movimiento (id_producto, tipo, cantidad, fecha, descripcion)
+            VALUES (?, 'PRICE_UPDATE', 0, ?, ?)
+            """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, code);
+            statement.setString(2, LocalDateTime.now().toString());
+            statement.setString(3, description);
+            statement.executeUpdate();
+        }
+    }
 
     /**
      * Gets all movements for a specific product.

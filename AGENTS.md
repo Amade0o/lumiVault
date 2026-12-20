@@ -18,6 +18,10 @@ Preservar intacta la copia recibida. Probar siempre sobre duplicados. Al actuali
 
 Cuando se hable de instalar la v2 en la PC de Marcelo, recordar explícitamente el paso manual **antes de abrirla**: respaldar el catálogo vigente con v1 cerrada, crear a mano la carpeta de destino si falta y copiar la carpeta `data` a `%LOCALAPPDATA%\LumiVault` de la cuenta del mostrador y verificarlo con el ejecutable final. Tomar como referencia el total de productos de ese día.
 
+## Estilo del código
+
+El responsable es estudiante avanzado de Computación y tiene que poder seguir el flujo y mantenerlo por su cuenta. Priorizar que la función ande bien y sea fácil de leer. Dejar los retoques estéticos para una tarea de diseño. Seguir el esquema que ya usa el proyecto para operaciones parecidas. Usar nombres que digan qué se hace y métodos breves con una tarea reconocible. Agregar clases, métodos auxiliares o validaciones cuando resuelvan un problema concreto. Probar el recorrido del usuario y qué pasa si falla una escritura.
+
 ## Cómo trabajar en cada tarea
 
 El comercio usa este programa a diario. La prioridad de la v2 es corregir primero los fallos que afecten productos, precios, historial o recuperación de datos. Después se implementan las funcionalidades de Marcelo. Para cada arreglo crítico, reproducir el problema en una copia, comprobar el resultado al guardar y al fallar, y verificar qué pasó con los registros previos. Mantener los pedidos del cliente en la lista durante toda la estabilización.

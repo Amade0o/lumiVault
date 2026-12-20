@@ -19,15 +19,7 @@ public final class SalePriceAdjustment {
     }
 
     public static Preview preview(List<Product> products, String percentage) {
-        String value = percentage.strip().replace(',', '.');
-        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
-            throw new IllegalArgumentException("Ingresá un porcentaje con hasta dos decimales.");
-        }
-        BigDecimal factor = BigDecimal.ONE.add(new BigDecimal(value).movePointLeft(2));
-        if (factor.signum() <= 0) {
-            throw new IllegalArgumentException("La baja debe ser menor al 100 %.");
-        }
-
+        BigDecimal factor = parseAdjustmentFactor(percentage);
         List<Change> changes = new ArrayList<>();
         List<Product> unpriced = new ArrayList<>();
         int unchanged = 0;
@@ -37,21 +29,7 @@ public final class SalePriceAdjustment {
                 unpriced.add(product);
                 continue;
             }
-            if (!Double.isFinite(previous) || previous < 0) {
-                throw new IllegalArgumentException("Revisá el precio actual del producto " + product.getId() + ".");
-            }
-            if (factor.compareTo(BigDecimal.ONE) == 0) {
-                unchanged++;
-                continue;
-            }
-            BigDecimal rounded = BigDecimal.valueOf(previous).multiply(factor).setScale(2, RoundingMode.HALF_UP);
-            double next = rounded.doubleValue();
-            if (!Double.isFinite(next) || rounded.compareTo(BigDecimal.valueOf(next)) != 0) {
-                throw new IllegalArgumentException("El precio resultante de " + product.getId() + " está fuera de rango.");
-            }
-            if (next == 0) {
-                throw new IllegalArgumentException("El ajuste dejaría a " + product.getId() + " sin precio de venta.");
-            }
+            double next = adjustedPrice(product, factor);
             if (next == previous) {
                 unchanged++;
                 continue;
@@ -60,5 +38,36 @@ public final class SalePriceAdjustment {
             changes.add(new Change(product.getId(), product.getName(), categoryId, previous, next));
         }
         return new Preview(changes, unpriced, unchanged);
+    }
+
+    private static BigDecimal parseAdjustmentFactor(String percentage) {
+        String value = percentage.strip().replace(',', '.');
+        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
+            throw new IllegalArgumentException("Ingresá un porcentaje con hasta dos decimales.");
+        }
+        BigDecimal factor = BigDecimal.ONE.add(new BigDecimal(value).movePointLeft(2));
+        if (factor.signum() <= 0) {
+            throw new IllegalArgumentException("La baja debe ser menor al 100 %.");
+        }
+        return factor;
+    }
+
+    private static double adjustedPrice(Product product, BigDecimal factor) {
+        double previous = product.getSalePrice();
+        if (!Double.isFinite(previous) || previous < 0) {
+            throw new IllegalArgumentException("Revisá el precio actual del producto " + product.getId() + ".");
+        }
+        if (factor.compareTo(BigDecimal.ONE) == 0) {
+            return previous;
+        }
+        BigDecimal rounded = BigDecimal.valueOf(previous).multiply(factor).setScale(2, RoundingMode.HALF_UP);
+        double next = rounded.doubleValue();
+        if (!Double.isFinite(next) || rounded.compareTo(BigDecimal.valueOf(next)) != 0) {
+            throw new IllegalArgumentException("El precio resultante de " + product.getId() + " está fuera de rango.");
+        }
+        if (next == 0) {
+            throw new IllegalArgumentException("El ajuste dejaría a " + product.getId() + " sin precio de venta.");
+        }
+        return next;
     }
 }

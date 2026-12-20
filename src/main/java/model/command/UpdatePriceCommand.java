@@ -2,15 +2,12 @@ package model.command;
 
 import database.DatabaseConnection;
 import model.Product;
-import model.SalePriceAdjustment.Change;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
-import java.time.LocalDateTime;
-import java.util.Objects;
 
 /**
  * Command to update product prices in the database.
@@ -73,17 +70,6 @@ public class UpdatePriceCommand implements Command {
         connection.setAutoCommit(true);
     }
 
-    static void writePreviewedSalePrice(Connection connection, Change change) throws SQLException {
-        UpdatePriceCommand command = new UpdatePriceCommand(change.code(), null, change.newPrice());
-        command.validatePrices();
-        PreviousPrices previous = command.readPreviousPrices(connection);
-        if (previous.sale() != change.previousPrice() || !Objects.equals(previous.categoryId(), change.categoryId())) {
-            throw new SQLException("El catálogo cambió desde la vista previa: " + change.code());
-        }
-        command.updateProductPrices(connection);
-        command.recordPriceChangeMovement(connection, previous);
-    }
-
     private void updateWithinExistingTransaction(Connection connection) throws SQLException {
         Savepoint start = connection.setSavepoint();
         try {
@@ -130,10 +116,10 @@ public class UpdatePriceCommand implements Command {
         }
     }
     
-    private record PreviousPrices(double cost, double sale, Integer categoryId) {}
+    private record PreviousPrices(double cost, double sale) {}
 
     private PreviousPrices readPreviousPrices(Connection connection) throws SQLException {
-        String sql = "SELECT precio_costo, precio_venta, id_categoria FROM producto WHERE id_producto = ?";
+        String sql = "SELECT precio_costo, precio_venta FROM producto WHERE id_producto = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, productId);
             try (ResultSet result = statement.executeQuery()) {
@@ -142,8 +128,7 @@ public class UpdatePriceCommand implements Command {
                 }
                 double cost = result.getDouble("precio_costo");
                 double sale = result.getDouble("precio_venta");
-                int categoryId = result.getInt("id_categoria");
-                return new PreviousPrices(cost, sale, result.wasNull() ? null : categoryId);
+                return new PreviousPrices(cost, sale);
             }
         }
     }
@@ -182,29 +167,17 @@ public class UpdatePriceCommand implements Command {
      * Records the price change in the movement history.
      */
     private void recordPriceChangeMovement(Connection connection, PreviousPrices previous) throws SQLException {
-        String insertMovementSql = """
-            INSERT INTO movimiento (id_producto, tipo, cantidad, fecha, descripcion)
-            VALUES (?, ?, ?, ?, ?)
-            """;
-        
-        try (PreparedStatement statement = connection.prepareStatement(insertMovementSql)) {
-            statement.setString(1, productId);
-            statement.setString(2, "PRICE_UPDATE");
-            statement.setInt(3, 0);
-            statement.setString(4, LocalDateTime.now().toString());
-            
-            String observations;
-            if (newSalePrice == null) {
-                observations = String.format("Actualización de precio de compra: $%.2f → $%.2f", previous.cost(), newCostPrice);
-            } else if (newCostPrice == null) {
-                observations = String.format("Actualización de precio de venta: $%.2f → $%.2f", previous.sale(), newSalePrice);
-            } else {
-                observations = String.format("Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
-                    previous.cost(), newCostPrice, previous.sale(), newSalePrice);
-            }
-            statement.setString(5, observations);
-            
-            statement.executeUpdate();
+        if (newCostPrice == null) {
+            MovementCommand.recordSalePriceChange(connection, productId, previous.sale(), newSalePrice);
+            return;
         }
-   }
+        String description;
+        if (newSalePrice == null) {
+            description = String.format("Actualización de precio de compra: $%.2f → $%.2f", previous.cost(), newCostPrice);
+        } else {
+            description = String.format("Actualización de precios: Costo $%.2f → $%.2f, Venta $%.2f → $%.2f",
+                previous.cost(), newCostPrice, previous.sale(), newSalePrice);
+        }
+        MovementCommand.recordPriceChange(connection, productId, description);
+    }
 }

@@ -162,28 +162,11 @@ final class SalePriceAdjustmentView extends VBox {
 
     private void showPreview() {
         Scope target = scope.getValue();
-        List<Product> products;
-        String description = target.toString();
-        if (target == Scope.CATEGORY) {
-            Category selected = category.getValue();
-            if (selected == null) {
-                feedback.setText("Elegí una categoría.");
-                category.requestFocus();
-                return;
-            }
-            products = catalog.stream().filter(product -> product.getCategory() != null
-                && product.getCategory().getId() == selected.getId()).toList();
-            description = "Categoría " + selected.getName();
-        } else if (target == Scope.SELECTION) {
-            products = catalog.stream().filter(product -> selectedCodes.contains(product.getId())).toList();
-            if (products.isEmpty()) {
-                feedback.setText("Elegí al menos un producto de la lista.");
-                return;
-            }
-        } else {
-            products = catalog;
+        if (!hasValidSelection(target)) {
+            return;
         }
 
+        List<Product> products = productsForScope(target);
         Preview preview;
         try {
             preview = SalePriceAdjustment.preview(products, percent.getText());
@@ -192,7 +175,34 @@ final class SalePriceAdjustmentView extends VBox {
             percent.requestFocus();
             return;
         }
+        String description = target == Scope.CATEGORY ? "Categoría " + category.getValue().getName() : target.toString();
         showReview(preview, description);
+    }
+
+    private boolean hasValidSelection(Scope target) {
+        if (target == Scope.CATEGORY && category.getValue() == null) {
+            feedback.setText("Elegí una categoría.");
+            category.requestFocus();
+            return false;
+        }
+        if (target == Scope.SELECTION && selectedCodes.isEmpty()) {
+            feedback.setText("Elegí al menos un producto de la lista.");
+            return false;
+        }
+        return true;
+    }
+
+    private List<Product> productsForScope(Scope target) {
+        return switch (target) {
+            case CATALOG -> catalog;
+            case CATEGORY -> catalog.stream()
+                .filter(product -> product.getCategory() != null
+                    && product.getCategory().getId() == category.getValue().getId())
+                .toList();
+            case SELECTION -> catalog.stream()
+                .filter(product -> selectedCodes.contains(product.getId()))
+                .toList();
+        };
     }
 
     private void showReview(Preview preview, String scopeDescription) {

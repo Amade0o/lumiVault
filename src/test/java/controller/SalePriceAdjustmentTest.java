@@ -110,6 +110,24 @@ class SalePriceAdjustmentTest {
         assertThat(priceHistory("123")).hasSize(1);
     }
 
+    @Test
+    void checksTheCategoryEvenWhenItIsUnassigned() throws SQLException {
+        var oldPreview = SalePriceAdjustment.preview(List.of(product("00123"), product("123")), "10");
+        try (var statement = connection.createStatement()) {
+            statement.executeUpdate("UPDATE producto SET id_categoria = NULL WHERE id_producto = '123'");
+        }
+        assertThatThrownBy(() -> controller.updateSalePrices(oldPreview.changes()))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("00123")).isEmpty();
+
+        var freshPreview = SalePriceAdjustment.preview(List.of(product("123")), "10");
+        controller.updateSalePrices(freshPreview.changes());
+        assertThat(product("123").getSalePrice()).isEqualTo(220);
+        assertThat(product("123").getCategory()).isNull();
+        assertThat(priceHistory("123")).hasSize(1);
+    }
+
     private void addProduct(String code, double price) throws SQLException {
         controller.executeCommand(CommandType.ADD_PRODUCT, new Product(code, "Lámpara " + code, 0, price, 4, category));
     }
