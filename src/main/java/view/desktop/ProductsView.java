@@ -89,7 +89,7 @@ final class ProductsView extends BorderPane {
 
         title.setId("products-title");
         title.setMinWidth(0);
-        Button adjust = button("Actualizar precios por porcentaje");
+        Button adjust = button("Actualizar precios");
         adjust.setId("products-batch-prices");
         adjust.getStyleClass().add("products-secondary");
         adjust.setOnAction(event -> openPercentageAdjustment());
@@ -316,7 +316,7 @@ final class ProductsView extends BorderPane {
                         message.setText(count == 1 ? "Se actualizó 1 precio de venta."
                             : "Se actualizaron " + count + " precios de venta.");
                     }
-                    activity.accept("Ajuste por porcentaje: " + count + " precios de venta.");
+                    activity.accept("Ajuste de precios: " + count + " precios de venta.");
                 });
             showTask(taskScroll(form), null);
             form.focusScope();

@@ -1,7 +1,10 @@
 package view.desktop;
 
 import controller.Controller;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -9,14 +12,22 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import model.Category;
 import model.Product;
 import model.SalePriceAdjustment;
 import model.SalePriceAdjustment.Preview;
 
+import view.input.PriceInput;
+
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.text.NumberFormat;
 import java.util.HashSet;
@@ -54,6 +65,10 @@ final class SalePriceAdjustmentView extends VBox {
     private final ComboBox<Scope> scope = new ComboBox<>(FXCollections.observableArrayList(Scope.values()));
     private final ComboBox<Category> category = new ComboBox<>();
     private final TextField percent = new TextField();
+    private final TextField amount = new TextField();
+    private final ToggleButton fixedIncrease = new ToggleButton("Monto fijo");
+    private final BooleanBinding useFixedIncrease = scope.valueProperty().isEqualTo(Scope.SELECTION)
+        .and(fixedIncrease.selectedProperty());
     private final Label feedback = errorLabel();
     private final BorderPane page = new BorderPane();
     private final VBox setup = new VBox(10);
@@ -80,6 +95,19 @@ final class SalePriceAdjustmentView extends VBox {
 
         percent.setId("batch-percent");
         percent.setPromptText("Ej. 10 o -5");
+        amount.setId("batch-amount");
+        amount.setPromptText("Ej. 500 o 125,50");
+        VBox adjustmentOptions = new VBox(adjustmentModeSelector());
+        showForScope(adjustmentOptions, Scope.SELECTION);
+
+        VBox percentageField = new VBox(4, fieldLabel("Porcentaje", percent), percent,
+            label("Usá 10 para aumentar un 10 % o -5 para bajar un 5 %.", "products-detail"));
+        percentageField.visibleProperty().bind(useFixedIncrease.not());
+        percentageField.managedProperty().bind(percentageField.visibleProperty());
+        VBox amountField = new VBox(4, fieldLabel("Monto a sumar por producto", amount), amount);
+        amountField.visibleProperty().bind(useFixedIncrease);
+        amountField.managedProperty().bind(amountField.visibleProperty());
+
         Button review = button("Ver vista previa");
         review.setId("batch-review");
         review.disableProperty().bind(scope.valueProperty().isNull());
@@ -88,11 +116,12 @@ final class SalePriceAdjustmentView extends VBox {
         category.valueProperty().addListener(observable -> feedback.setText(""));
         percent.textProperty().addListener(observable -> feedback.setText(""));
 
+        amount.textProperty().addListener(observable -> feedback.setText(""));
+        useFixedIncrease.addListener(observable -> feedback.setText(""));
         setup.getChildren().addAll(fieldLabel("¿Qué productos querés actualizar?", scope), scope, categoryField, picker,
-            fieldLabel("Porcentaje", percent), percent,
-            label("Usá 10 para aumentar un 10 % o -5 para bajar un 5 %.", "products-detail"),
+            adjustmentOptions, percentageField, amountField,
             feedback, new FlowPane(8, 8, review, secondary("Cancelar", cancel)));
-        getChildren().addAll(label("Actualizar precios por porcentaje", "products-heading"),
+        getChildren().addAll(label("Actualizar precios", "products-heading"),
             label("Se actualizan los precios de venta.", "products-detail"), page);
         page.setCenter(setup);
         if (initialCategory != null) {
@@ -100,6 +129,34 @@ final class SalePriceAdjustmentView extends VBox {
             categories.stream().filter(item -> item.getId() == initialCategory.getId())
                 .findFirst().ifPresent(category::setValue);
         }
+    }
+
+    private StackPane adjustmentModeSelector() {
+        ToggleButton percentage = new ToggleButton("Porcentaje");
+        percentage.setId("batch-percentage-mode");
+        fixedIncrease.setId("batch-fixed-increase");
+
+        ToggleGroup modes = new ToggleGroup();
+        for (ToggleButton button : List.of(percentage, fixedIncrease)) {
+            button.setToggleGroup(modes);
+            button.getStyleClass().add("counter-mode");
+            button.setOnAction(event -> modes.selectToggle(button));
+        }
+        modes.selectToggle(percentage);
+
+        Region thumb = new Region();
+        thumb.getStyleClass().add("counter-mode-thumb");
+        thumb.setMouseTransparent(true);
+        thumb.setMaxWidth(Region.USE_PREF_SIZE);
+        thumb.prefWidthProperty().bind(percentage.widthProperty());
+        thumb.translateXProperty().bind(Bindings.when(fixedIncrease.selectedProperty())
+            .then(percentage.widthProperty()).otherwise(0.0));
+        StackPane.setAlignment(thumb, Pos.CENTER_LEFT);
+
+        StackPane selector = new StackPane(thumb, new HBox(percentage, fixedIncrease));
+        selector.getStyleClass().add("counter-mode-selector");
+        selector.setMaxWidth(Region.USE_PREF_SIZE);
+        return selector;
     }
 
     private void showForScope(VBox section, Scope target) {
@@ -167,16 +224,25 @@ final class SalePriceAdjustmentView extends VBox {
         }
 
         List<Product> products = productsForScope(target);
+        boolean fixed = useFixedIncrease.get();
         Preview preview;
+        String adjustment;
         try {
-            preview = SalePriceAdjustment.preview(products, percent.getText());
+            if (fixed) {
+                double increase = PriceInput.parse(amount.getText());
+                preview = SalePriceAdjustment.previewIncrease(products, BigDecimal.valueOf(increase));
+                adjustment = "+" + currency.format(increase) + " por producto";
+            } else {
+                preview = SalePriceAdjustment.preview(products, percent.getText());
+                adjustment = percent.getText().strip() + " %";
+            }
         } catch (IllegalArgumentException failure) {
             feedback.setText(failure.getMessage());
-            percent.requestFocus();
+            (fixed ? amount : percent).requestFocus();
             return;
         }
         String description = target == Scope.CATEGORY ? "Categoría " + category.getValue().getName() : target.toString();
-        showReview(preview, description);
+        showReview(preview, description + " · " + adjustment);
     }
 
     private boolean hasValidSelection(Scope target) {
@@ -229,7 +295,7 @@ final class SalePriceAdjustmentView extends VBox {
         String summary = count + " con cambio · " + preview.unpriced().size() + " sin precio · "
             + preview.unchanged() + " sin cambio";
         VBox review = new VBox(8, label("Vista previa", "products-selection-name"),
-            label(scopeDescription + " · " + percent.getText().strip() + " %", "products-detail"),
+            label(scopeDescription, "products-detail"),
             label(summary, "product-field-label"), previewRows(preview), saveError,
             new FlowPane(8, 8, back, secondary("Cancelar", cancel), confirm));
         page.setCenter(review);

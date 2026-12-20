@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 /** Calcula la vista previa sin modificar los productos ni la base. */
 public final class SalePriceAdjustment {
@@ -36,10 +37,21 @@ public final class SalePriceAdjustment {
 
     public static Preview preview(List<Product> products, String percentage) {
         BigDecimal factor = parseAdjustmentFactor(percentage);
+        return previewPrices(products, price -> price.multiply(factor));
+    }
+
+    public static Preview previewIncrease(List<Product> products, BigDecimal amount) {
+        if (amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Ingresá un monto mayor que cero con hasta dos decimales.");
+        }
+        return previewPrices(products, price -> price.add(amount));
+    }
+
+    private static Preview previewPrices(List<Product> products, UnaryOperator<BigDecimal> adjust) {
         List<ReviewedPrice> reviewed = new ArrayList<>();
         for (Product product : products) {
             double previous = product.getSalePrice();
-            double next = previous == 0 ? 0 : adjustedPrice(product, factor);
+            double next = previous == 0 ? 0 : adjustedPrice(product, adjust);
             Integer categoryId = product.getCategory() == null ? null : product.getCategory().getId();
             reviewed.add(new ReviewedPrice(product.getId(), product.getName(), categoryId,
                 product.getCreationMovementId(), previous, next));
@@ -59,15 +71,17 @@ public final class SalePriceAdjustment {
         return factor;
     }
 
-    private static double adjustedPrice(Product product, BigDecimal factor) {
+    private static double adjustedPrice(Product product, UnaryOperator<BigDecimal> adjust) {
         double previous = product.getSalePrice();
         if (!Double.isFinite(previous) || previous < 0) {
             throw new IllegalArgumentException("Revisá el precio actual del producto " + product.getId() + ".");
         }
-        if (factor.compareTo(BigDecimal.ONE) == 0) {
+        BigDecimal current = BigDecimal.valueOf(previous);
+        BigDecimal adjusted = adjust.apply(current);
+        if (adjusted.compareTo(current) == 0) {
             return previous;
         }
-        BigDecimal rounded = BigDecimal.valueOf(previous).multiply(factor).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal rounded = adjusted.setScale(2, RoundingMode.HALF_UP);
         double next = rounded.doubleValue();
         if (!Double.isFinite(next) || rounded.compareTo(BigDecimal.valueOf(next)) != 0) {
             throw new IllegalArgumentException("El precio resultante de " + product.getId() + " está fuera de rango.");

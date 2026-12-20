@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +45,35 @@ class SalePriceAdjustmentTest {
     void tearDown() throws SQLException {
         DatabaseConnection.clearTestConnection();
         connection.close();
+    }
+
+    @Test
+    void addsTheSameAmountOnlyToChosenProductsWithAPrice() throws SQLException {
+        var selected = List.of(product("00123"), product("00800"));
+        var preview = SalePriceAdjustment.previewIncrease(selected, new BigDecimal("5.15"));
+        assertThat(preview.changes()).singleElement()
+            .satisfies(change -> assertThat(change.newPrice()).isEqualTo(125.25));
+        assertThat(preview.unpriced()).extracting(SalePriceAdjustment.ReviewedPrice::code).containsExactly("00800");
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+
+        controller.updateSalePrices(preview);
+        assertThat(product("00123").getSalePrice()).isEqualTo(125.25);
+        assertThat(product("00123").getStockQuantity()).isEqualTo(4);
+        assertThat(product("00123").getCostPrice()).isZero();
+        assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(product("00800").getSalePrice()).isZero();
+        assertThat(priceHistory("00123")).hasSize(1);
+        assertThat(priceHistory("123")).isEmpty();
+        assertThat(priceHistory("00800")).isEmpty();
+    }
+
+    @Test
+    void rejectsInvalidFixedIncreases() throws SQLException {
+        List<Product> products = controller.getAllProducts();
+        for (String invalid : List.of("0", "-5", "0.001", "1E400")) {
+            assertThatThrownBy(() -> SalePriceAdjustment.previewIncrease(products, new BigDecimal(invalid)))
+                .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Test
