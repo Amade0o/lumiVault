@@ -92,7 +92,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [x] **Unificar la presentación de resultados del mostrador con Productos.** La búsqueda por nombre muestra nombre, código y precio de venta en cada resultado, con el estilo compartido del catálogo.
 - [x] **Organizar las clases de `view`.** El escritorio, la consola y la lectura de importes tienen paquetes propios. `view.Main` sigue siendo el punto de entrada.
 - [ ] **Decidir si la búsqueda por nombre debe encontrar «caño» al escribir «cano».** Si se adopta esa búsqueda, habilitar la prueba de regresión correspondiente.
-- [ ] **Eliminar todos los popups.** Hacer las búsquedas, listas, altas, ediciones, selecciones, confirmaciones y mensajes de error dentro de una misma ventana. Comprobar que se pueda cancelar y volver a escanear sin perderse en la navegación.
+- [x] **Eliminar todos los popups.** El error de apertura se muestra en la ventana principal. Los selectores de categoría y alcance son listas en el formulario. Se quitaron las ayudas flotantes y los menús contextuales. En JavaFX se verificó que, después de cancelar un alta, se puede volver al mostrador y consultar un código en la misma ventana.
   - [x] El alta, la edición del precio y la confirmación de baja de Productos se resuelven en la ventana principal. Se puede volver al listado, a Administración o al mostrador.
 - [ ] **Achicar `MainApp` después de mover las pantallas.** Separar la consulta, la edición de productos y la actualización de precios en componentes JavaFX chicos cuando cada pantalla pueda entenderse por sí sola.
 - [x] **Distinguir un producto sin precio de un código desconocido.** Se verificó «Precio sin asignar» con «interruptor x2 negro o blanco», que figura con $0.

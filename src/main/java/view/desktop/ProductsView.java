@@ -10,14 +10,13 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -255,13 +254,13 @@ final class ProductsView extends BorderPane {
                 super.updateItem(product, empty);
                 if (empty || product == null) {
                     setGraphic(null);
-                    setTooltip(null);
+                    setAccessibleText(null);
                     return;
                 }
                 nameLabel.setText(product.getName());
                 codeLabel.setText(product.getId());
                 setGraphic(detail);
-                setTooltip(new Tooltip(product.getName() + "\nCódigo " + product.getId()));
+                setAccessibleText(product.getName() + "\nCódigo " + product.getId());
             }
         });
         TableColumn<Product, String> category = column("Categoría", ProductsView::categoryName, 103, 160);
@@ -433,10 +432,11 @@ final class ProductsView extends BorderPane {
     }
 
     private void showCategoryEditor(Product product) {
-        ComboBox<Category> destination = new ComboBox<>();
+        ListView<Category> destination = new ListView<>();
         destination.setId("product-category-destination");
         destination.setMaxWidth(Double.MAX_VALUE);
-        destination.setPromptText("Seleccioná una categoría");
+        destination.setAccessibleText("Seleccioná una categoría");
+        destination.setPrefHeight(112);
         try {
             destination.getItems().setAll(controller.getAllCategories());
         } catch (SQLException failure) {
@@ -451,7 +451,7 @@ final class ProductsView extends BorderPane {
         Category current = product.getCategory();
         if (current != null) {
             destination.getItems().stream().filter(category -> category.getId() == current.getId())
-                .findFirst().ifPresent(destination::setValue);
+                .findFirst().ifPresent(destination.getSelectionModel()::select);
         }
         Label fieldLabel = label("Nueva categoría", "product-field-label");
         fieldLabel.setLabelFor(destination);
@@ -461,12 +461,12 @@ final class ProductsView extends BorderPane {
         Button save = button("Guardar categoría");
         save.setId("product-category-save");
         save.setDisable(true);
-        destination.valueProperty().addListener((observable, previous, next) -> {
+        destination.getSelectionModel().selectedItemProperty().addListener((observable, previous, next) -> {
             save.setDisable(next == null || (current != null && next.getId() == current.getId()));
             feedback.setText("");
         });
         save.setOnAction(event -> {
-            Category target = destination.getValue();
+            Category target = destination.getSelectionModel().getSelectedItem();
             try {
                 controller.changeProductCategory(product.getId(), target.getId());
             } catch (SQLException failure) {
@@ -583,7 +583,6 @@ final class ProductsView extends BorderPane {
                 super.updateItem(product, empty);
                 if (empty || product == null) {
                     setGraphic(null);
-                    setTooltip(null);
                     setAccessibleText(null);
                     return;
                 }
@@ -592,7 +591,6 @@ final class ProductsView extends BorderPane {
                 date.setText(dated ? SALE_DATE_FORMAT.format(product.getSalePriceChangedOn()) : "");
                 date.setVisible(dated);
                 String description = dated ? "Último cambio de venta: " + date.getText() : "";
-                setTooltip(dated ? new Tooltip(description) : null);
                 setAccessibleText(dated ? amount.getText() + ". " + description : amount.getText());
                 setGraphic(detail);
             }

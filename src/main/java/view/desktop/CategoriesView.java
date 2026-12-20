@@ -4,7 +4,7 @@ import controller.CommandType;
 import controller.Controller;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
@@ -185,7 +185,7 @@ final class CategoriesView extends BorderPane {
         }
         VBox form = new VBox(10, label("Eliminar categoría", "products-heading"),
             label(category.getName(), "products-selection-name"));
-        ComboBox<Category> destination = new ComboBox<>();
+        ListView<Category> destination = new ListView<>();
         destination.setId("category-destination");
         Button confirm = action("category-delete-confirm", "Eliminar categoría", "products-danger-confirm");
         Button cancel = cancelButton();
@@ -204,17 +204,18 @@ final class CategoriesView extends BorderPane {
             }
             Label fieldLabel = label("Categoría de destino", "product-field-label");
             fieldLabel.setLabelFor(destination);
-            destination.setPromptText("Seleccioná una categoría");
+            destination.setAccessibleText("Seleccioná una categoría");
+            destination.setPrefHeight(112);
             destination.setMaxWidth(Double.MAX_VALUE);
             destination.getItems().stream().filter(candidate -> candidate.getName().strip().equalsIgnoreCase("Otros"))
-                .findFirst().ifPresent(destination::setValue);
+                .findFirst().ifPresent(destination.getSelectionModel()::select);
             form.getChildren().addAll(fieldLabel, destination);
-            confirm.disableProperty().bind(destination.valueProperty().isNull());
+            confirm.disableProperty().bind(destination.getSelectionModel().selectedItemProperty().isNull());
         } else {
             form.getChildren().add(label("Esta categoría está vacía.", "products-detail"));
         }
         confirm.setOnAction(event -> {
-            Category target = destination.getValue();
+            Category target = destination.getSelectionModel().getSelectedItem();
             Integer destinationId = target == null ? null : target.getId();
             try {
                 controller.removeCategory(category.getId(), destinationId);

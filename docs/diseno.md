@@ -11,7 +11,7 @@ El padre de Marcelo atiende el mostrador. Tiene que poder escanear, leer el prec
 - Abrir en el mostrador con el foco en el código. Admitir lector, teclado y búsqueda por nombre. Mostrar ambos modos como un interruptor con las dos opciones visibles y la activa reconocible.
 - Dar el mayor peso al nombre y al precio de venta en pesos argentinos. Mostrar el código como referencia y respetar los ceros iniciales. Distinguir «Precio sin asignar» de un código desconocido. Ante un error, retirar el resultado anterior.
 - Mantener «Administrar» visible arriba a la derecha y ofrecer desde allí el regreso al mostrador. Evitar accesos duplicados a la búsqueda. Un botón de regreso local indica el destino, queda a mano y tiene menor peso que guardar.
-- Resolver consultas, altas, ediciones, bajas, errores y confirmaciones en una ventana. Permitir volver o cancelar sin escribir en el catálogo. Conservar filtro y selección cuando corresponda. Al regresar al mostrador, recuperar el foco del lector.
+- Mostrar los errores de arranque, las opciones de selección y la información de los productos en la ventana principal. Resolver consultas, altas, ediciones, bajas, errores y confirmaciones en una ventana. Permitir volver o cancelar sin escribir en el catálogo. Conservar filtro y selección cuando corresponda. Al regresar al mostrador, recuperar el foco del lector.
 
 ## Administración
 

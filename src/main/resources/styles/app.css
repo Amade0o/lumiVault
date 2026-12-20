@@ -200,26 +200,6 @@
     -fx-font-size: 12px;
 }
 
-/* === Diálogos === */
-.dialog-pane {
-    -fx-background-color: -fx-bg-secondary;
-    -fx-background-radius: 8px;
-}
-
-.dialog-pane .header-panel {
-    -fx-background-color: -fx-bg-primary;
-    -fx-background-radius: 8px 8px 0 0;
-    -fx-padding: 20px;
-}
-
-.dialog-pane .content {
-    -fx-padding: 20px;
-}
-
-.dialog-pane .button-bar {
-    -fx-padding: 12px 20px 20px 20px;
-}
-
 /* === Separadores === */
 .separator {
     -fx-background-color: -fx-bg-tertiary;
@@ -250,15 +230,6 @@
     -fx-padding: 4px 12px;
     -fx-font-size: 12px;
     -fx-font-weight: 500;
-}
-
-/* === Tooltips === */
-.tooltip {
-    -fx-background-color: #424242;
-    -fx-text-fill: white;
-    -fx-font-size: 12px;
-    -fx-background-radius: 4px;
-    -fx-padding: 6px 10px;
 }
 
 /* === Context Menu === */

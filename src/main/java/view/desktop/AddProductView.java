@@ -14,7 +14,7 @@ import javafx.geometry.VPos;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -37,7 +37,7 @@ final class AddProductView extends BorderPane {
     private final Consumer<Product> onSaved;
     private final TextField code = field("add-product-code", "Escaneá o escribí el código");
     private final TextField name = field("add-product-name", "Nombre del producto");
-    private final ComboBox<Category> category = new ComboBox<>();
+    private final ListView<Category> category = new ListView<>();
     private final TextField sale = field("add-product-sale", "Ej. 1250,50");
     private final CheckBox includeCost = new CheckBox("Cargar precio de compra");
     private final TextField cost = field("add-product-cost", "Ej. 850,00");
@@ -48,7 +48,8 @@ final class AddProductView extends BorderPane {
         this.onSaved = onSaved;
 
         category.setId("add-product-category");
-        category.setPromptText("Seleccioná una categoría");
+        category.setAccessibleText("Seleccioná una categoría");
+        category.setPrefHeight(112);
         category.setMaxWidth(Double.MAX_VALUE);
         code.setOnAction(event -> name.requestFocus());
         includeCost.setId("add-product-include-cost");
@@ -68,8 +69,8 @@ final class AddProductView extends BorderPane {
         purchase.getStyleClass().add("purchase-section");
         Label basics = section("1. Identificación");
         var identified = Bindings.createBooleanBinding(
-            () -> !code.getText().isBlank() && !name.getText().isBlank() && category.getValue() != null,
-            code.textProperty(), name.textProperty(), category.valueProperty());
+            () -> !code.getText().isBlank() && !name.getText().isBlank() && category.getSelectionModel().getSelectedItem() != null,
+            code.textProperty(), name.textProperty(), category.getSelectionModel().selectedItemProperty());
         basics.textProperty().bind(Bindings.when(identified)
             .then("1. Identificación completa").otherwise("1. Identificación"));
         Label prices = section("2. Precios");
@@ -125,7 +126,7 @@ final class AddProductView extends BorderPane {
         for (TextField field : List.of(code, name, sale, cost)) {
             field.textProperty().addListener((observable, previous, current) -> feedback.setText(""));
         }
-        category.valueProperty().addListener((observable, previous, current) -> feedback.setText(""));
+        category.getSelectionModel().selectedItemProperty().addListener((observable, previous, current) -> feedback.setText(""));
         VBox footer = new VBox(6, feedback, new FlowPane(8, 8, save, cancelButton));
         footer.setMaxWidth(860);
         StackPane actionBar = new StackPane(footer);
@@ -233,7 +234,7 @@ final class AddProductView extends BorderPane {
             cost.requestFocus();
             return;
         }
-        Product product = new Product(barcode, productName, costPrice, salePrice, 0, category.getValue());
+        Product product = new Product(barcode, productName, costPrice, salePrice, 0, category.getSelectionModel().getSelectedItem());
         try {
             controller.executeCommand(CommandType.ADD_PRODUCT, product);
         } catch (SQLException failure) {

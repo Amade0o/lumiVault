@@ -7,7 +7,6 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -62,12 +61,12 @@ final class SalePriceAdjustmentView extends VBox {
     private final IntConsumer saved;
     private final Set<String> selectedCodes = new HashSet<>();
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-AR"));
-    private final ComboBox<Scope> scope = new ComboBox<>(FXCollections.observableArrayList(Scope.values()));
-    private final ComboBox<Category> category = new ComboBox<>();
+    private final ListView<Scope> scope = new ListView<>(FXCollections.observableArrayList(Scope.values()));
+    private final ListView<Category> category = new ListView<>();
     private final TextField percent = new TextField();
     private final TextField amount = new TextField();
     private final ToggleButton fixedIncrease = new ToggleButton("Monto fijo");
-    private final BooleanBinding useFixedIncrease = scope.valueProperty().isEqualTo(Scope.SELECTION)
+    private final BooleanBinding useFixedIncrease = scope.getSelectionModel().selectedItemProperty().isEqualTo(Scope.SELECTION)
         .and(fixedIncrease.selectedProperty());
     private final Label feedback = errorLabel();
     private final BorderPane page = new BorderPane();
@@ -83,10 +82,12 @@ final class SalePriceAdjustmentView extends VBox {
 
         scope.setId("batch-scope");
         scope.setMaxWidth(Double.MAX_VALUE);
-        scope.setPromptText("Elegí el alcance");
+        scope.setAccessibleText("Elegí el alcance");
+        scope.setPrefHeight(88);
         category.setId("batch-category");
         category.setMaxWidth(Double.MAX_VALUE);
-        category.setPromptText("Elegí una categoría");
+        category.setAccessibleText("Elegí una categoría");
+        category.setPrefHeight(112);
         category.getItems().setAll(categories);
         VBox categoryField = new VBox(4, fieldLabel("Categoría", category), category);
         showForScope(categoryField, Scope.CATEGORY);
@@ -110,10 +111,10 @@ final class SalePriceAdjustmentView extends VBox {
 
         Button review = button("Ver vista previa");
         review.setId("batch-review");
-        review.disableProperty().bind(scope.valueProperty().isNull());
+        review.disableProperty().bind(scope.getSelectionModel().selectedItemProperty().isNull());
         review.setOnAction(event -> showPreview());
-        scope.valueProperty().addListener(observable -> feedback.setText(""));
-        category.valueProperty().addListener(observable -> feedback.setText(""));
+        scope.getSelectionModel().selectedItemProperty().addListener(observable -> feedback.setText(""));
+        category.getSelectionModel().selectedItemProperty().addListener(observable -> feedback.setText(""));
         percent.textProperty().addListener(observable -> feedback.setText(""));
 
         amount.textProperty().addListener(observable -> feedback.setText(""));
@@ -125,9 +126,9 @@ final class SalePriceAdjustmentView extends VBox {
             label("Se actualizan los precios de venta.", "products-detail"), page);
         page.setCenter(setup);
         if (initialCategory != null) {
-            scope.setValue(Scope.CATEGORY);
+            scope.getSelectionModel().select(Scope.CATEGORY);
             categories.stream().filter(item -> item.getId() == initialCategory.getId())
-                .findFirst().ifPresent(category::setValue);
+                .findFirst().ifPresent(category.getSelectionModel()::select);
         }
     }
 
@@ -160,7 +161,7 @@ final class SalePriceAdjustmentView extends VBox {
     }
 
     private void showForScope(VBox section, Scope target) {
-        section.visibleProperty().bind(scope.valueProperty().isEqualTo(target));
+        section.visibleProperty().bind(scope.getSelectionModel().selectedItemProperty().isEqualTo(target));
         section.managedProperty().bind(section.visibleProperty());
     }
 
@@ -218,7 +219,7 @@ final class SalePriceAdjustmentView extends VBox {
     }
 
     private void showPreview() {
-        Scope target = scope.getValue();
+        Scope target = scope.getSelectionModel().getSelectedItem();
         if (!hasValidSelection(target)) {
             return;
         }
@@ -241,12 +242,12 @@ final class SalePriceAdjustmentView extends VBox {
             (fixed ? amount : percent).requestFocus();
             return;
         }
-        String description = target == Scope.CATEGORY ? "Categoría " + category.getValue().getName() : target.toString();
+        String description = target == Scope.CATEGORY ? "Categoría " + category.getSelectionModel().getSelectedItem().getName() : target.toString();
         showReview(preview, description + " · " + adjustment);
     }
 
     private boolean hasValidSelection(Scope target) {
-        if (target == Scope.CATEGORY && category.getValue() == null) {
+        if (target == Scope.CATEGORY && category.getSelectionModel().getSelectedItem() == null) {
             feedback.setText("Elegí una categoría.");
             category.requestFocus();
             return false;
@@ -263,7 +264,7 @@ final class SalePriceAdjustmentView extends VBox {
             case CATALOG -> catalog;
             case CATEGORY -> catalog.stream()
                 .filter(product -> product.getCategory() != null
-                    && product.getCategory().getId() == category.getValue().getId())
+                    && product.getCategory().getId() == category.getSelectionModel().getSelectedItem().getId())
                 .toList();
             case SELECTION -> catalog.stream()
                 .filter(product -> selectedCodes.contains(product.getId()))

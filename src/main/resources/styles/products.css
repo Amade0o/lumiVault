@@ -85,14 +85,6 @@
 .products-view:compact .products-selection-price { -fx-font-size: 15px; }
 .products-view:compact .products-action { -fx-padding: 5 8; }
 .label.product-field-label { -fx-font-weight: bold; }
-.products-editor .combo-box {
-    -fx-background-color: -fx-bg-secondary;
-    -fx-border-color: -fx-bg-tertiary;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
-    -fx-font-size: 15px;
-}
-.products-editor .combo-box:focused { -fx-border-color: -fx-green-primary; }
 .products-editor .check-box {
     -fx-text-fill: -fx-green-primary;
 }

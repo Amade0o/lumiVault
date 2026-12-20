@@ -7,7 +7,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
@@ -76,7 +75,6 @@ final class StockView extends BorderPane {
                 super.updateItem(product, empty);
                 if (empty || product == null) {
                     setGraphic(null);
-                    setTooltip(null);
                     setAccessibleText(null);
                     return;
                 }
@@ -94,7 +92,6 @@ final class StockView extends BorderPane {
                 setGraphic(identity);
                 String description = product.getName() + "\n" + caption.getText() + barcode;
                 setAccessibleText(description);
-                setTooltip(new Tooltip(description));
             }
         });
         matches.getSelectionModel().selectedItemProperty()

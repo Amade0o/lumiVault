@@ -7,6 +7,7 @@
     import javafx.css.PseudoClass;
     import javafx.geometry.Insets;
     import javafx.geometry.Pos;
+    import javafx.scene.input.ContextMenuEvent;
     import javafx.scene.Group;
     import javafx.scene.Node;
     import javafx.scene.Scene;
@@ -37,14 +38,29 @@
 
         @Override
         public void start(Stage primaryStage) {
+            mainLayout = new BorderPane();
+            Image logo = new Image(getClass().getResource("/images/lumi-logo.png").toExternalForm());
+            // Create scene with CSS
+            Scene scene = new Scene(mainLayout, 1100, 750);
+
+            // Load CSS
+            String css = getClass().getResource("/styles/app.css").toExternalForm();
+            scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm(),
+                getClass().getResource("/styles/products.css").toExternalForm(),
+                getClass().getResource("/styles/catalog-table.css").toExternalForm());
+
+            // Configure stage
+            primaryStage.setTitle("LumiVault");
+            primaryStage.setScene(scene);
+            primaryStage.setMinWidth(400);
+            primaryStage.setMinHeight(420);
+
+            primaryStage.getIcons().add(logo);
+
+            scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, event -> event.consume());
             try {
-                // Initialize database connection
                 DatabaseConnection.getInstance().getConnection();
                 controller = new Controller();
-
-                // Create main layout
-                mainLayout = new BorderPane();
-                mainLayout.getStyleClass().add("root");
 
                 counterView = new CounterView(controller);
                 StackPane counterContent = new StackPane(counterView);
@@ -57,35 +73,20 @@
                     counterContent.pseudoClassStateChanged(compact,
                         viewport.getWidth() < 560 || viewport.getHeight() < 460));
 
-                Image logo = new Image(getClass().getResource("/images/lumi-logo.png").toExternalForm());
                 mainLayout.setTop(createHeader(logo));
                 showCounter();
 
-                // Create scene with CSS
-                Scene scene = new Scene(mainLayout, 1100, 750);
-
-                // Load CSS
-                String css = getClass().getResource("/styles/app.css").toExternalForm();
-                scene.getStylesheets().addAll(css, getClass().getResource("/styles/counter.css").toExternalForm(),
-                    getClass().getResource("/styles/products.css").toExternalForm(),
-                    getClass().getResource("/styles/catalog-table.css").toExternalForm());
-
-                // Configure stage
-                primaryStage.setTitle("LumiVault");
-                primaryStage.setScene(scene);
-                primaryStage.setMinWidth(400);
-                primaryStage.setMinHeight(420);
-
-                primaryStage.getIcons().add(logo);
-
-                primaryStage.show();
-
                 Platform.runLater(counterView::activate);
-
-            } catch (SQLException e) {
-                showError("Error de base de datos", "No se pudo conectar a la base de datos: " + e.getMessage());
-                System.exit(1);
+            } catch (SQLException failure) {
+                Label heading = ProductsView.label("No se pudo abrir el catálogo", "products-heading");
+                Label detail = ProductsView.label(failure.getMessage(), "products-detail");
+                Button close = ProductsView.button("Cerrar LumiVault");
+                close.setOnAction(event -> primaryStage.close());
+                VBox error = new VBox(12, heading, detail, close);
+                error.setPadding(new Insets(24));
+                mainLayout.setCenter(scrollPage(error));
             }
+            primaryStage.show();
         }
 
         @Override
@@ -318,11 +319,4 @@
             outputArea.appendText(text + "\n");
         }
 
-        private void showError(String title, String message) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle(title);
-            alert.setHeaderText(null);
-            alert.setContentText(message);
-            alert.showAndWait();
-        }
     }
