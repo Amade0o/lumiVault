@@ -22,7 +22,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -88,9 +87,11 @@ final class ProductsView extends BorderPane {
 
         title.setId("products-title");
         title.setMinWidth(0);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox titleBar = new HBox(12, title, spacer, addButton);
+        Button adjust = button("Actualizar precios por porcentaje");
+        adjust.setId("products-batch-prices");
+        adjust.getStyleClass().add("products-secondary");
+        adjust.setOnAction(event -> openPercentageAdjustment());
+        FlowPane titleBar = new FlowPane(12, 8, title, addButton, adjust);
         titleBar.setAlignment(Pos.CENTER_LEFT);
         titleBar.visibleProperty().bind(centerProperty().isEqualTo(listPage));
         titleBar.managedProperty().bind(titleBar.visibleProperty());
@@ -298,6 +299,27 @@ final class ProductsView extends BorderPane {
                 : "No se encontraron productos en esta categoría.";
         }
         table.setPlaceholder(new Label(emptyMessage));
+    }
+
+    private void openPercentageAdjustment() {
+        Product selected = table.getSelectionModel().getSelectedItem();
+        try {
+            List<Product> products = controller.getAllProducts();
+            List<Category> categories = controller.getAllCategories();
+            SalePriceAdjustmentView form = new SalePriceAdjustmentView(controller, products, categories, categoryScope,
+                () -> showList(selected), count -> {
+                    open();
+                    if (message.getText().isEmpty()) {
+                        message.setText(count == 1 ? "Se actualizó 1 precio de venta."
+                            : "Se actualizaron " + count + " precios de venta.");
+                    }
+                    activity.accept("Ajuste por porcentaje: " + count + " precios de venta.");
+                });
+            showTask(taskScroll(form), null);
+            form.focusScope();
+        } catch (SQLException failure) {
+            reportFailure(message, "No se pudo abrir el ajuste de precios.", failure);
+        }
     }
 
     private void showAddForm() {

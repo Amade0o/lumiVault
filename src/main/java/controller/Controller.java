@@ -2,6 +2,7 @@ package controller;
 
 import model.Category;
 import model.Product;
+import model.SalePriceAdjustment.Change;
 import model.Movement;
 import model.command.*;
 import database.DatabaseConnection;
@@ -72,6 +73,10 @@ public class Controller {
 
     public void updateCostPrice(Product product, double newCostPrice) throws SQLException {
         UpdatePriceCommand.costOnly(product, newCostPrice).execute();
+    }
+
+    public void updateSalePrices(List<Change> changes) throws SQLException {
+        new UpdateSalePricesCommand(changes).execute();
     }
 
     // ==================== QUERY METHODS ====================

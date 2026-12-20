@@ -2,6 +2,7 @@ package model.command;
 
 import database.DatabaseConnection;
 import model.Product;
+import model.SalePriceAdjustment.Change;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Savepoint;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Command to update product prices in the database.
@@ -17,7 +19,7 @@ import java.time.LocalDateTime;
  */
 public class UpdatePriceCommand implements Command {
     
-    private final Product product;
+    private final String productId;
     private final Double newCostPrice;
     private final Double newSalePrice;
     
@@ -29,19 +31,19 @@ public class UpdatePriceCommand implements Command {
      * @param newSalePrice The new sale price
      */
     public UpdatePriceCommand(Product product, double newCostPrice, double newSalePrice) {
-        this(product, Double.valueOf(newCostPrice), Double.valueOf(newSalePrice));
+        this(product.getId(), newCostPrice, newSalePrice);
     }
 
     public UpdatePriceCommand(Product product, double newSalePrice) {
-        this(product, null, newSalePrice);
+        this(product.getId(), null, newSalePrice);
     }
 
     public static UpdatePriceCommand costOnly(Product product, double newCostPrice) {
-        return new UpdatePriceCommand(product, newCostPrice, null);
+        return new UpdatePriceCommand(product.getId(), newCostPrice, null);
     }
 
-    private UpdatePriceCommand(Product product, Double newCostPrice, Double newSalePrice) {
-        this.product = product;
+    private UpdatePriceCommand(String productId, Double newCostPrice, Double newSalePrice) {
+        this.productId = productId;
         this.newCostPrice = newCostPrice;
         this.newSalePrice = newSalePrice;
     }
@@ -49,7 +51,7 @@ public class UpdatePriceCommand implements Command {
     @Override
     public void execute() throws SQLException {
         validatePrices();
-        if (product.getId() == null || product.getId().isBlank()) {
+        if (productId == null || productId.isBlank()) {
             throw new SQLException("El ID del producto es requerido");
         }
 
@@ -69,6 +71,17 @@ public class UpdatePriceCommand implements Command {
             throw failure;
         }
         connection.setAutoCommit(true);
+    }
+
+    static void writePreviewedSalePrice(Connection connection, Change change) throws SQLException {
+        UpdatePriceCommand command = new UpdatePriceCommand(change.code(), null, change.newPrice());
+        command.validatePrices();
+        PreviousPrices previous = command.readPreviousPrices(connection);
+        if (previous.sale() != change.previousPrice() || !Objects.equals(previous.categoryId(), change.categoryId())) {
+            throw new SQLException("El catálogo cambió desde la vista previa: " + change.code());
+        }
+        command.updateProductPrices(connection);
+        command.recordPriceChangeMovement(connection, previous);
     }
 
     private void updateWithinExistingTransaction(Connection connection) throws SQLException {
@@ -117,19 +130,20 @@ public class UpdatePriceCommand implements Command {
         }
     }
     
-    private record PreviousPrices(double cost, double sale) {}
+    private record PreviousPrices(double cost, double sale, Integer categoryId) {}
 
     private PreviousPrices readPreviousPrices(Connection connection) throws SQLException {
-        String sql = "SELECT precio_costo, precio_venta FROM producto WHERE id_producto = ?";
+        String sql = "SELECT precio_costo, precio_venta, id_categoria FROM producto WHERE id_producto = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, product.getId());
+            statement.setString(1, productId);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
-                    throw new SQLException("Producto con ID " + product.getId() + " no existe");
+                    throw new SQLException("Producto con ID " + productId + " no existe");
                 }
                 double cost = result.getDouble("precio_costo");
                 double sale = result.getDouble("precio_venta");
-                return new PreviousPrices(cost, sale);
+                int categoryId = result.getInt("id_categoria");
+                return new PreviousPrices(cost, sale, result.wasNull() ? null : categoryId);
             }
         }
     }
@@ -155,7 +169,7 @@ public class UpdatePriceCommand implements Command {
             if (newCostPrice != null) {
                 statement.setDouble(index++, newCostPrice);
             }
-            statement.setString(index, product.getId());
+            statement.setString(index, productId);
 
             int rowsAffected = statement.executeUpdate();
             if (rowsAffected == 0) {
@@ -174,7 +188,7 @@ public class UpdatePriceCommand implements Command {
             """;
         
         try (PreparedStatement statement = connection.prepareStatement(insertMovementSql)) {
-            statement.setString(1, product.getId());
+            statement.setString(1, productId);
             statement.setString(2, "PRICE_UPDATE");
             statement.setInt(3, 0);
             statement.setString(4, LocalDateTime.now().toString());
