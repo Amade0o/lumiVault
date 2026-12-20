@@ -8,6 +8,12 @@ import java.sql.Statement;
 public final class ProductHistory {
     private ProductHistory() {}
 
+    // Un alta nueva tiene otro movimiento aunque reutilice el código. En catálogos antiguos puede faltar el alta.
+    public static final String CREATION_ID_FOR_PRODUCT = """
+        (SELECT COALESCE(MAX(m.id_movimiento), 0) FROM movimiento m
+         WHERE m.id_producto = p.id_producto AND m.tipo = 'PRODUCT_CREATED')
+        """;
+
     private static final String KEEP_ORIGINAL_CODE = """
         UPDATE movimiento
         SET descripcion = COALESCE(descripcion || ' ', '') || '[Código original: ' || id_producto || ']',

@@ -8,6 +8,16 @@ public class Product {
     
     private String id;
     private String name;
+    private long creationMovementId;
+
+    public long getCreationMovementId() {
+        return creationMovementId;
+    }
+
+    public void setCreationMovementId(long creationMovementId) {
+        this.creationMovementId = creationMovementId;
+    }
+
     private double costPrice;
     private double salePrice;
     private int stockQuantity;

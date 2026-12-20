@@ -214,7 +214,7 @@ final class SalePriceAdjustmentView extends VBox {
         confirm.setOnAction(event -> {
             confirm.setDisable(true);
             try {
-                controller.updateSalePrices(preview.changes());
+                controller.updateSalePrices(preview);
             } catch (SQLException failure) {
                 reportFailure(saveError, "No se aplicó el ajuste. Volvé a Productos y abrí el ajuste para revisar el catálogo.", failure);
                 return;
@@ -253,8 +253,8 @@ final class SalePriceAdjustmentView extends VBox {
             rows.getItems().add(change.name() + " · " + change.code() + "\n"
                 + currency.format(change.previousPrice()) + " → " + currency.format(change.newPrice()));
         }
-        for (Product product : preview.unpriced()) {
-            rows.getItems().add(product.getName() + " · " + product.getId() + "\nSin precio de venta · Se omite");
+        for (var product : preview.unpriced()) {
+            rows.getItems().add(product.name() + " · " + product.code() + "\nSin precio de venta · Se omite");
         }
         return rows;
     }

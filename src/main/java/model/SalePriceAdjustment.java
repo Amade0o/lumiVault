@@ -9,35 +9,42 @@ import java.util.List;
 public final class SalePriceAdjustment {
     private SalePriceAdjustment() {}
 
-    public record Change(String code, String name, Integer categoryId, double previousPrice, double newPrice) {}
+    public record ReviewedPrice(String code, String name, Integer categoryId, long creationMovementId,
+                                double previousPrice, double newPrice) {
+        public boolean changed() {
+            return previousPrice != newPrice;
+        }
+    }
 
-    public record Preview(List<Change> changes, List<Product> unpriced, int unchanged) {
+    public record Preview(List<ReviewedPrice> products) {
         public Preview {
-            changes = List.copyOf(changes);
-            unpriced = List.copyOf(unpriced);
+            products = List.copyOf(products);
+        }
+
+        public List<ReviewedPrice> changes() {
+            return products.stream().filter(ReviewedPrice::changed).toList();
+        }
+
+        public List<ReviewedPrice> unpriced() {
+            return products.stream().filter(row -> row.previousPrice() == 0).toList();
+        }
+
+        public long unchanged() {
+            return products.stream().filter(row -> row.previousPrice() != 0 && !row.changed()).count();
         }
     }
 
     public static Preview preview(List<Product> products, String percentage) {
         BigDecimal factor = parseAdjustmentFactor(percentage);
-        List<Change> changes = new ArrayList<>();
-        List<Product> unpriced = new ArrayList<>();
-        int unchanged = 0;
+        List<ReviewedPrice> reviewed = new ArrayList<>();
         for (Product product : products) {
             double previous = product.getSalePrice();
-            if (previous == 0) {
-                unpriced.add(product);
-                continue;
-            }
-            double next = adjustedPrice(product, factor);
-            if (next == previous) {
-                unchanged++;
-                continue;
-            }
+            double next = previous == 0 ? 0 : adjustedPrice(product, factor);
             Integer categoryId = product.getCategory() == null ? null : product.getCategory().getId();
-            changes.add(new Change(product.getId(), product.getName(), categoryId, previous, next));
+            reviewed.add(new ReviewedPrice(product.getId(), product.getName(), categoryId,
+                product.getCreationMovementId(), previous, next));
         }
-        return new Preview(changes, unpriced, unchanged);
+        return new Preview(reviewed);
     }
 
     private static BigDecimal parseAdjustmentFactor(String percentage) {

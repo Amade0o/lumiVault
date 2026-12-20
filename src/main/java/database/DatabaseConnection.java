@@ -144,6 +144,10 @@ public class DatabaseConnection {
             statement.execute(createCategoryTableSql);
             statement.execute(createProductTableSql);
             statement.execute(createMovementTableSql);
+            statement.execute("""
+                CREATE INDEX IF NOT EXISTS idx_movimiento_alta_producto ON movimiento(id_producto, id_movimiento)
+                WHERE tipo = 'PRODUCT_CREATED'
+                """);
             System.out.println("✓ Tables verified/created successfully");
         }
     }

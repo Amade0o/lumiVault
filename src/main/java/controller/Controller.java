@@ -2,7 +2,8 @@ package controller;
 
 import model.Category;
 import model.Product;
-import model.SalePriceAdjustment.Change;
+import model.SalePriceAdjustment.Preview;
+import database.ProductHistory;
 import model.Movement;
 import model.command.*;
 import database.DatabaseConnection;
@@ -75,8 +76,8 @@ public class Controller {
         UpdatePriceCommand.costOnly(product, newCostPrice).execute();
     }
 
-    public void updateSalePrices(List<Change> changes) throws SQLException {
-        new UpdateSalePricesCommand(changes).execute();
+    public void updateSalePrices(Preview preview) throws SQLException {
+        new UpdateSalePricesCommand(preview).execute();
     }
 
     // ==================== QUERY METHODS ====================
@@ -84,10 +85,10 @@ public class Controller {
     private static final String SELECT_PRODUCTS_SQL = """
         SELECT p.id_producto, p.nombre, p.precio_costo, p.precio_venta,
                p.cantidad_stock, p.id_categoria,
-               c.nombre AS categoria_nombre
+               c.nombre AS categoria_nombre, %s AS id_alta
         FROM producto p
         LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
-        """;
+        """.formatted(ProductHistory.CREATION_ID_FOR_PRODUCT);
 
     /**
      * Gets all products from the inventory.
@@ -123,6 +124,7 @@ public class Controller {
     private Product readProduct(ResultSet resultSet) throws SQLException {
         Product product = new Product();
         product.setId(resultSet.getString("id_producto"));
+        product.setCreationMovementId(resultSet.getLong("id_alta"));
         product.setName(resultSet.getString("nombre"));
         product.setCostPrice(resultSet.getDouble("precio_costo"));
         product.setSalePrice(resultSet.getDouble("precio_venta"));

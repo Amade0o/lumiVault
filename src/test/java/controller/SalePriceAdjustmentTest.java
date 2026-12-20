@@ -9,6 +9,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -21,9 +24,13 @@ class SalePriceAdjustmentTest {
     private final Controller controller = new Controller();
     private final Category category = new Category(0, "Iluminación");
 
+    @TempDir Path directory;
+    private String databaseUrl;
+
     @BeforeEach
     void setUp() throws SQLException {
-        connection = DriverManager.getConnection("jdbc:sqlite::memory:");
+        databaseUrl = "jdbc:sqlite:" + directory.resolve("catalog.db");
+        connection = DriverManager.getConnection(databaseUrl);
         DatabaseConnection.createTablesIfNotExist(connection);
         DatabaseConnection.setTestConnection(connection);
         controller.executeCommand(CommandType.ADD_CATEGORY, category);
@@ -49,7 +56,7 @@ class SalePriceAdjustmentTest {
         });
         assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
 
-        controller.updateSalePrices(preview.changes());
+        controller.updateSalePrices(preview);
 
         Product updated = product("00123");
         assertThat(updated.getSalePrice()).isEqualTo(126.11);
@@ -65,8 +72,8 @@ class SalePriceAdjustmentTest {
     void lowersPricesAndLeavesUnassignedProductsAndNoOpPricesUntouched() throws SQLException {
         List<Product> catalog = controller.getAllProducts();
         var preview = SalePriceAdjustment.preview(catalog, "-10,50");
-        assertThat(preview.unpriced()).extracting(Product::getId).containsExactly("00800");
-        controller.updateSalePrices(preview.changes());
+        assertThat(preview.unpriced()).extracting(SalePriceAdjustment.ReviewedPrice::code).containsExactly("00800");
+        controller.updateSalePrices(preview);
         assertThat(product("00123").getSalePrice()).isEqualTo(107.49);
         assertThat(product("123").getSalePrice()).isEqualTo(179);
         assertThat(product("00800").getSalePrice()).isZero();
@@ -89,7 +96,7 @@ class SalePriceAdjustmentTest {
                 """);
         }
 
-        assertThatThrownBy(() -> controller.updateSalePrices(preview.changes())).isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> controller.updateSalePrices(preview)).isInstanceOf(SQLException.class);
         assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
         assertThat(product("123").getSalePrice()).isEqualTo(200);
         assertThat(priceHistory("00123")).isEmpty();
@@ -102,7 +109,7 @@ class SalePriceAdjustmentTest {
         var preview = SalePriceAdjustment.preview(List.of(product("00123"), second), "10");
         controller.updateSalePrice(second, 220);
 
-        assertThatThrownBy(() -> controller.updateSalePrices(preview.changes()))
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
             .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
         assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
         assertThat(product("123").getSalePrice()).isEqualTo(220);
@@ -116,16 +123,63 @@ class SalePriceAdjustmentTest {
         try (var statement = connection.createStatement()) {
             statement.executeUpdate("UPDATE producto SET id_categoria = NULL WHERE id_producto = '123'");
         }
-        assertThatThrownBy(() -> controller.updateSalePrices(oldPreview.changes()))
+        assertThatThrownBy(() -> controller.updateSalePrices(oldPreview))
             .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
         assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
         assertThat(priceHistory("00123")).isEmpty();
 
         var freshPreview = SalePriceAdjustment.preview(List.of(product("123")), "10");
-        controller.updateSalePrices(freshPreview.changes());
+        controller.updateSalePrices(freshPreview);
         assertThat(product("123").getSalePrice()).isEqualTo(220);
         assertThat(product("123").getCategory()).isNull();
         assertThat(priceHistory("123")).hasSize(1);
+    }
+
+    @Test
+    void rejectsReplacementEvenWhenAllVisibleFieldsMatch() throws SQLException {
+        var preview = SalePriceAdjustment.preview(controller.getAllProducts(), "10");
+        try (Connection other = DriverManager.getConnection(databaseUrl)) {
+            DatabaseConnection.setTestConnection(other);
+            controller.executeCommand(CommandType.REMOVE_PRODUCT, "123");
+            addProduct("123", 200);
+        }
+        DatabaseConnection.setTestConnection(connection);
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("123")).isEmpty();
+        assertThat(priceHistory("00123")).isEmpty();
+
+        var fresh = SalePriceAdjustment.preview(controller.getAllProducts(), "10");
+        controller.updateSalePrices(fresh);
+        assertThat(product("123").getSalePrice()).isEqualTo(220);
+        assertThat(priceHistory("123")).hasSize(1);
+    }
+
+    @Test
+    void rejectsPreviewWhenAnotherConnectionPricesAnOmittedProduct() throws SQLException {
+        var preview = SalePriceAdjustment.preview(controller.getAllProducts(), "10");
+        try (Connection other = DriverManager.getConnection(databaseUrl)) {
+            DatabaseConnection.setTestConnection(other);
+            controller.updateSalePrice(product("00800"), 50);
+        }
+        DatabaseConnection.setTestConnection(connection);
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("00800").getSalePrice()).isEqualTo(50);
+        assertThat(priceHistory("00800")).hasSize(1);
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(priceHistory("00123")).isEmpty();
+        assertThat(priceHistory("123")).isEmpty();
+
+        var fresh = SalePriceAdjustment.preview(controller.getAllProducts(), "10");
+        controller.updateSalePrices(fresh);
+        assertThat(product("00800").getSalePrice()).isEqualTo(55);
+        assertThat(priceHistory("00800")).hasSize(2);
     }
 
     private void addProduct(String code, double price) throws SQLException {
