@@ -163,3 +163,10 @@
     -fx-background-color: #f3f6f1;
     -fx-background-radius: 8px;
 }
+
+.price-editor-current {
+    -fx-alignment: center-right;
+    -fx-padding: 9 14;
+    -fx-background-color: #eef2eb;
+    -fx-background-radius: 8px;
+}

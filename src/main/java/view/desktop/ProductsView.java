@@ -369,30 +369,29 @@ final class ProductsView extends BorderPane {
     }
 
     private void showEditor(Product product) {
-        Button sale = button("Precio de venta");
-        sale.setId("product-edit-sale");
-        sale.setOnAction(event -> showPriceEditor(product, false));
-        Button cost = button("Precio de compra");
-        cost.setId("product-edit-cost");
-        cost.getStyleClass().add("products-secondary");
-        cost.setOnAction(event -> showPriceEditor(product, true));
-        VBox choices = new VBox(10, label("Editar precio", "products-heading"),
-            label(product.getName(), "products-selection-name"),
-            label("Código " + product.getId(), "products-detail"),
-            new FlowPane(8, 8, sale, cost));
-        showTask(taskScroll(choices), null);
-        sale.requestFocus();
+        String sale = priceText(product.getSalePrice());
+        String cost = product.getCostPrice() == 0 ? "" : priceText(product.getCostPrice());
+        showPriceEditor(product, false, sale, cost);
     }
 
-    private void showPriceEditor(Product product, boolean editingCost) {
+    private void showPriceEditor(Product product, boolean editingCost, String draft, String otherDraft) {
         String priceType = editingCost ? "precio de compra" : "precio de venta";
         double currentPrice = editingCost ? product.getCostPrice() : product.getSalePrice();
         Label heading = label("Editar " + priceType, "products-heading");
         Label name = label(product.getName(), "products-selection-name");
-        Label current = label("Precio actual  " + formatPrice(currentPrice), "products-selection-price");
+        VBox identity = new VBox(4, name, label("Código " + product.getId(), "products-detail"));
+        identity.setMinWidth(0);
+        VBox current = new VBox(3, label("Precio actual", "products-detail"),
+            label(formatPrice(currentPrice), "products-selection-price"));
+        current.getStyleClass().add("price-editor-current");
+        BorderPane summary = new BorderPane(identity);
+        summary.setRight(current);
+        identity.setAlignment(Pos.CENTER_LEFT);
+        BorderPane.setMargin(current, new Insets(0, 0, 0, 10));
         Label fieldLabel = label("Nuevo " + priceType, "product-field-label");
-        TextField price = new TextField(editingCost && currentPrice == 0 ? "" : priceText(currentPrice));
+        TextField price = new TextField(draft);
         price.setId(editingCost ? "product-cost-price" : "product-sale-price");
+        price.setMaxWidth(240);
         fieldLabel.setLabelFor(price);
 
         Label feedback = new Label();
@@ -414,16 +413,17 @@ final class ProductsView extends BorderPane {
         cancel.setOnAction(event -> showList(product));
 
         FlowPane actions = new FlowPane(8, 8, save, cancel);
-        VBox footer = new VBox(6, feedback, actions);
-        footer.setMaxWidth(560);
-        StackPane actionBar = new StackPane(footer);
-        actionBar.getStyleClass().add("products-editor-footer");
-        VBox editor = new VBox(8, heading, name, label("Código " + product.getId(), "products-detail"),
-            current, fieldLabel, price, label(PriceInput.HINT, "products-detail"));
+        Button switchPrice = button(editingCost ? "Editar precio de venta" : "Editar precio de compra");
+        switchPrice.setId(editingCost ? "product-edit-sale" : "product-edit-cost");
+        switchPrice.getStyleClass().add("products-secondary");
+        switchPrice.setOnAction(event -> showPriceEditor(product, !editingCost, otherDraft, price.getText()));
+
+        VBox field = new VBox(6, fieldLabel, price, feedback, label(PriceInput.HINT, "products-detail"));
         if (editingCost) {
-            editor.getChildren().add(label("Dejalo vacío para quitar el precio de compra.", "products-detail"));
+            field.getChildren().add(label("Dejalo vacío para quitar el precio de compra.", "products-detail"));
         }
-        showTask(taskScroll(editor), actionBar);
+        VBox editor = new VBox(14, heading, summary, field, actions, switchPrice);
+        showTask(taskScroll(editor), null);
         price.requestFocus();
         price.selectAll();
     }
