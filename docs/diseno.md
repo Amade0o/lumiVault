@@ -8,16 +8,16 @@ El padre de Marcelo atiende el mostrador. Tiene que poder escanear, leer el prec
 
 ## Mostrador y navegación
 
-- Abrir en el mostrador con el foco en el código. Admitir lector, teclado y búsqueda por nombre. Mostrar ambos modos como un interruptor con las dos opciones visibles y la activa reconocible.
+- Abrir con el foco en «Escaneá el producto». El lector envía el código y Enter. Centrar «Escribir código» y «Buscar por nombre» como grupo bajo el lector al abrir y bajo la ficha al consultar un producto. Si pasan a dos filas, centrar cada fila. Presentarlos como botones de 48 px de alto mínimo, con icono y foco visible. Usar un fondo verde suave en «Escribir código» y blanco con borde en «Buscar por nombre». Abrir el formulario solo al elegir una de ellas. Escape o «Volver al lector» recuperan el escaneo.
 - Dar el mayor peso al nombre y al precio de venta en pesos argentinos. Mostrar el código como referencia y respetar los ceros iniciales. Distinguir «Precio sin asignar» de un código desconocido. Ante un error, retirar el resultado anterior.
 - Mantener «Administrar» visible arriba a la derecha y ofrecer desde allí el regreso al mostrador. Evitar accesos duplicados a la búsqueda. Un botón de regreso local indica el destino, queda a mano y tiene menor peso que guardar.
 - Mostrar los errores de arranque, las opciones de selección y la información de los productos en la ventana principal. Resolver consultas, altas, ediciones, bajas, errores y confirmaciones en una ventana. Permitir volver o cancelar sin escribir en el catálogo. Conservar filtro y selección cuando corresponda. Al regresar al mostrador, recuperar el foco del lector.
 
 ## Criterios de la revisión de Mili
 
-El padre de Marcelo lee el precio de pie y busca por nombre él mismo cuando falta la etiqueta. En el mostrador, separar la elección del modo de la carga del dato. Mantener juntos la etiqueta, el campo y Buscar. Dimensionar la entrada para que se lean los códigos largos del catálogo. En una ventana más ancha, el botón sigue junto al campo.
+El padre de Marcelo lee el precio de pie y busca por nombre él mismo cuando falta la etiqueta. En el mostrador, dar prioridad al lector. Reservar el campo de texto para los dos recorridos manuales. Mantener juntos la etiqueta, el campo y Buscar. Dimensionar la entrada para que se lean los códigos largos del catálogo. En una ventana más ancha, el botón sigue junto al campo.
 
-Cada resultado identifica un solo artículo. Agrupar el nombre completo y el código sobre blanco y ubicar el precio en un recuadro gris a la derecha. Si falta ancho, pasar ese recuadro debajo de la identificación. Mantener el importe fácil de localizar de una consulta a la siguiente. Los avisos ocupan el espacio del resultado y retiran la ficha previa. Validar la lectura de pie a la distancia y al escalado reales del local.
+Cada resultado identifica un solo artículo. Agrupar el nombre completo y el código sobre blanco y dedicar todo el lateral derecho de la ficha al precio, con rótulo y fondo gris suave hasta el borde exterior. Ambas zonas comparten un contorno. Si falta ancho, la zona de precio ocupa el ancho inferior de la ficha. Mantener estable el comienzo de la columna de precio entre escaneos para que el cajero lea cada importe en el mismo lugar. Los avisos ocupan el espacio del resultado y retiran la ficha previa. Validar la lectura de pie a la distancia y al escalado reales del local.
 
 Para futuras vistas, agrupar por tarea antes de aumentar tamaños de letra. Limitar el recorrido entre un campo y su acción y conservar la misma disposición para datos equivalentes. En una tabla, la alineación de columnas ya permite comparar importes entre artículos. La ficha de lectura individual y la tabla de gestión cumplen funciones distintas.
 

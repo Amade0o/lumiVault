@@ -86,6 +86,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 - [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer. La revisión de desarrollo ya cubrió las 14 pantallas principales en dos tamaños. Resta validar las fuentes, los iconos y el escalado del equipo del local.
   - [x] Aplicar al mostrador la revisión de Mili sobre el selector, la distancia a Buscar y la distribución del resultado. En JavaFX se cotejaron los 160 nombres e importes de una copia por código en paneles de 380 y 700 px, la recuperación del foco, el aviso de código desconocido y la búsqueda por nombre. La lectura de pie con el monitor del local sigue pendiente.
+  - [x] Abrir listo para escanear, ofrecer ingreso manual por código o nombre y presentar el precio en una sección integrada de la ficha. Verificado en JavaFX con entradas de lector simuladas a dos anchos.
   - Grupos propuestos para las siguientes ramas, a priorizar con Marcelo antes de implementarlos:
     1. Productos y Categorías. Recorrer búsqueda, selección, filtro por categoría y regreso. Revisar ambas tablas juntas en la hoja de estilos compartida.
     2. Alta y edición individual. Seguir la carga con lector, la vista previa que verá el cajero, la corrección de errores y el guardado de precio.
@@ -144,7 +145,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ### Con el equipo del local
 
-- [ ] **Probar el lector físico del mostrador.** Comprobar que el campo tenga el foco, que reciba dos códigos consecutivos y que muestre el aviso correcto ante un código desconocido. Verificar la consulta y el alta con lector.
+- [ ] **Probar el lector físico del mostrador.** Comprobar que el mostrador abra listo para escanear, que reciba dos códigos consecutivos y que muestre el aviso correcto ante un código desconocido. Verificar la consulta y el alta con lector.
 - [ ] **Medir los tiempos en el equipo del local.** Medir desde el escaneo hasta que aparezca el precio y comprobar si hay demoras perceptibles al guardar un precio y regresar al mostrador.
 - [ ] **Verificar la interfaz en dos tareas reales.** El padre consulta varios precios seguidos. Marcelo entra a Administración, cambia un precio y vuelve al mostrador. Comprobar la legibilidad en la pantalla del negocio.
 - [ ] **Comprobar los iconos en Windows 10 Pro.** Revisar el ejecutable, la ventana y los controles corregidos.

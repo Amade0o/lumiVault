@@ -149,3 +149,85 @@
 .counter-content:compact .counter-price { -fx-font-size: 32px; }
 .counter-content:compact .counter-status { -fx-font-size: 14px; }
 .counter-content:compact .counter-action, .counter-content:compact .counter-mode { -fx-padding: 6 10; }
+
+.counter .counter-form, .counter-content:compact .counter-form {
+    -fx-padding: 0;
+    -fx-spacing: 0;
+}
+.counter-reader {
+    -fx-padding: 24;
+    -fx-background-color: -fx-green-primary;
+    -fx-background-radius: 11;
+    -fx-border-radius: 11;
+    -fx-border-width: 2;
+    -fx-border-color: transparent;
+}
+.counter-reader:focused { -fx-border-color: -fx-green-light; }
+.counter-barcode { -fx-fill: white; }
+.label.counter-reader-title {
+    -fx-text-fill: white;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+.counter-entry { -fx-padding: 18; }
+.button.counter-secondary {
+    -fx-min-width: -1;
+    -fx-pref-width: -1;
+    -fx-max-width: -1;
+    -fx-background-color: #f5f7f3;
+    -fx-border-color: #d0d9cc;
+    -fx-border-width: 2;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-text-fill: -fx-green-primary;
+    -fx-padding: 9 13;
+    -fx-font-weight: bold;
+    -fx-effect: null;
+}
+.button.counter-secondary:hover { -fx-background-color: #e5ebe2; }
+.button.counter-secondary:focused { -fx-border-color: -fx-green-primary; }
+.counter-alternatives .counter-secondary {
+    -fx-background-color: white;
+    -fx-border-color: #bac5b5;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-min-height: 48;
+    -fx-graphic-text-gap: 10;
+    -fx-padding: 10 16;
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+}
+#counter-mode-code {
+    -fx-background-color: #dfead8;
+    -fx-border-color: #a8bca0;
+}
+.counter-alternatives .counter-secondary:hover { -fx-background-color: #edf2e9; }
+#counter-mode-code:hover { -fx-background-color: #d2e2c9; }
+.counter-alternatives .counter-secondary:focused, #counter-mode-code:focused {
+    -fx-border-color: -fx-green-primary;
+}
+.counter-action-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -fx-green-primary;
+    -fx-stroke-width: 1.7;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.counter .counter-result, .counter-content:compact .counter-result {
+    -fx-padding: 0;
+    -fx-background-color: white;
+    -fx-border-color: #d6dbd3;
+    -fx-border-width: 1;
+}
+.counter-identity { -fx-padding: 20; }
+.counter-price-panel {
+    -fx-padding: 18 20;
+    -fx-background-color: #e9ede7;
+    -fx-background-radius: 0 11 11 0;
+}
+.counter-ticket > .counter-price-panel:stacked { -fx-background-radius: 0 0 11 11; }
+.counter-price-panel .counter-price {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+#counter-status { -fx-padding: 16 20; }
