@@ -69,7 +69,7 @@ final class CategoriesView extends BorderPane {
         products.setOnAction(event -> showProducts.accept(selected()));
         Button rename = selectedAction("categories-rename", "Renombrar", "products-secondary");
         rename.setOnAction(event -> showNameForm(selected()));
-        Button remove = selectedAction("categories-remove", "Eliminar categoría", "products-danger");
+        Button remove = selectedAction("categories-remove", "Eliminar categoría", "products-secondary");
         remove.setOnAction(event -> showRemoval(selected()));
 
         FlowPane heading = new FlowPane(12, 8, label("Categorías", "products-heading"), add);

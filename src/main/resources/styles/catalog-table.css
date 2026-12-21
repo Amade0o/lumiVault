@@ -23,10 +23,11 @@
     -fx-background-color: white;
     -fx-border-color: transparent transparent #e9ede7 transparent;
 }
+.catalog-table .table-row-cell:filled:odd { -fx-background-color: #f8faf7; }
 .table-view .table-row-cell:empty { -fx-border-color: transparent; }
-.table-view .table-row-cell:filled:hover { -fx-background-color: #f3f6f1; }
-.table-view .table-row-cell:filled:selected { -fx-background-color: #e3eddc; }
-.table-view .table-row-cell:filled:selected .table-cell { -fx-text-fill: #212121; }
+.catalog-table .table-row-cell:filled:hover { -fx-background-color: #f3f6f1; }
+.catalog-table .table-row-cell:filled:selected { -fx-background-color: #e3eddc; }
+.catalog-table .table-row-cell:filled:selected .table-cell { -fx-text-fill: #212121; }
 .table-view .table-cell {
     -fx-border-color: transparent;
     -fx-padding: 7px 10px;

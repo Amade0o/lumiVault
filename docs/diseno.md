@@ -23,6 +23,10 @@ Para futuras vistas, agrupar por tarea antes de aumentar tamaños de letra. Limi
 
 ## Administración
 
+Las tarjetas de Productos y Categorías se centran como grupo. Cuando se apilan, cada tarjeta queda centrada en su fila. Son botones completos con nombre, icono, flecha y foco visible. En Actividad reciente, mostrar los mensajes de la sesión en una lista compacta con los últimos arriba. Mantener Limpiar junto al título. En las pantallas de gestión, dar a Volver, Cancelar y las acciones de selección un borde reconocible. El botón que abre una baja es neutro en Productos y Categorías. Reservar el rojo de los botones para la confirmación final.
+
+En el listado ancho de Productos, la ficha derecha llega al mismo borde inferior que el listado. Agrupar nombre y código arriba, destacar el precio en una zona propia y mostrar debajo las tres acciones con el mismo tratamiento, en el orden Editar precio, Cambiar categoría y Eliminar producto. Antes de seleccionar una fila se ven deshabilitadas. En ventana angosta, permitir que los botones se distribuyan en varias filas.
+
 - Identificar el menú con el título «Administración» y mostrar el nombre y código del producto al abrir «Editar precio». Ofrecer dos botones, «Precio de venta» y «Precio de compra». Cada uno abre un formulario con el importe actual y un solo campo de edición. Si se abre una acción desde un listado por categoría, nombrar esa categoría en el botón de regreso.
 - En Productos y Stock, buscar por nombre o por el comienzo del código. Si el código es exacto, mostrar solo ese producto. Conservar el filtro de categoría cuando esté activo.
 - En Productos, separar las acciones sobre el catálogo de las acciones sobre la selección. «Agregar producto» pertenece al listado. Para editar o eliminar, mostrar nombre, código y precio del producto elegido. Colocar «Eliminar producto» junto a «Editar precio» en la ficha seleccionada, con un borde discreto. En la confirmación, poner Cancelar y Eliminar junto al nombre y código del producto. Enfocar Cancelar al abrir y destacar en rojo la confirmación final.

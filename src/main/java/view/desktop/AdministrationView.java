@@ -6,12 +6,12 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.TilePane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.transform.Scale;
@@ -19,7 +19,7 @@ import javafx.scene.transform.Scale;
 import java.nio.file.Path;
 
 final class AdministrationView extends VBox {
-    private final TextArea activityLog = new TextArea();
+    private final ListView<String> activityLog = new ListView<>();
 
     AdministrationView(Path catalogPath, Runnable openProducts, Runnable openCategories, Runnable openStock) {
         super(24);
@@ -30,12 +30,14 @@ final class AdministrationView extends VBox {
         heading.getStyleClass().add("products-heading");
         Label catalogLocation = new Label("Catálogo en uso: " + catalogPath);
         catalogLocation.setWrapText(true);
+        catalogLocation.getStyleClass().add("products-detail");
         getChildren().addAll(heading, createAdministrationCards(openProducts, openCategories),
             createStockSection(openStock), createActivitySection(), catalogLocation);
     }
 
     void appendActivity(String activity) {
-        activityLog.appendText("✓ " + activity + "\n");
+        activityLog.getItems().addFirst(activity);
+        activityLog.scrollTo(0);
     }
 
     private HBox createStockSection(Runnable openStock) {
@@ -56,18 +58,17 @@ final class AdministrationView extends VBox {
         return section;
     }
 
-    private TilePane createAdministrationCards(Runnable openProducts, Runnable openCategories) {
-        TilePane cards = new TilePane(16, 16);
-        cards.setPrefTileWidth(310);
+    private FlowPane createAdministrationCards(Runnable openProducts, Runnable openCategories) {
+        FlowPane cards = new FlowPane(16, 16);
         cards.setAlignment(Pos.CENTER);
         cards.getChildren().addAll(
             createLargeActionCard(administrationIcon(
                 "M 3 7 L 12 2 L 21 7 V 17 L 12 22 L 3 17 Z M 3 7 L 12 12 L 21 7 M 12 12 V 22", 1.6),
-                "Gestión de Productos",
+                "Gestión de productos",
                 "Altas, bajas y precios de venta", openProducts),
             createLargeActionCard(administrationIcon(
                 "M 3 5 H 9 L 12 8 H 21 V 20 H 3 Z M 3 11 H 21", 1.6),
-                "Gestión de Categorías",
+                "Gestión de categorías",
                 "Organizá el catálogo por categorías", openCategories)
         );
         return cards;
@@ -81,48 +82,55 @@ final class AdministrationView extends VBox {
         return new Group(icon);
     }
 
-    private VBox createLargeActionCard(Node icon, String title, String description, Runnable action) {
-        Label titleLabel = ProductsView.label(title, "admin-card-title");
+    private Button createLargeActionCard(Node icon, String title, String description, Runnable action) {
+        Label heading = ProductsView.label(title, "admin-card-title");
         Label detail = ProductsView.label(description, "admin-card-detail");
-        detail.setMinHeight(Region.USE_PREF_SIZE);
-        Button open = ProductsView.button("Abrir");
-        open.setAccessibleText("Abrir " + title);
-        open.setMaxWidth(Double.MAX_VALUE);
-        open.setOnAction(event -> action.run());
-
         Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-        StackPane iconArea = new StackPane(icon);
-        iconArea.setMinHeight(36);
-        iconArea.setAlignment(Pos.CENTER_LEFT);
-        VBox card = new VBox(12, iconArea, titleLabel, detail, spacer, open);
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Node arrow = administrationIcon("M 8 5 L 15 12 L 8 19", 0.8);
+        HBox symbols = new HBox(icon, spacer, arrow);
+        symbols.setAlignment(Pos.CENTER_LEFT);
+        VBox content = new VBox(8, symbols, heading, detail);
+        content.setMouseTransparent(true);
+        Button card = ProductsView.button("");
         card.getStyleClass().add("admin-card");
+        content.setPrefWidth(265);
+        card.setGraphic(content);
+        card.setAccessibleText(title);
+        card.setAccessibleHelp(description);
+        card.setOnAction(event -> action.run());
         return card;
     }
 
     private VBox createActivitySection() {
-        VBox section = new VBox(12);
+        Label heading = ProductsView.label("Actividad reciente", "admin-card-title");
+        Button clear = ProductsView.button("Limpiar");
+        clear.getStyleClass().add("products-secondary");
+        clear.setAccessibleText("Limpiar actividad reciente");
+        clear.setOnAction(event -> activityLog.getItems().clear());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox header = new HBox(10, heading, spacer, clear);
+        header.setAlignment(Pos.CENTER_LEFT);
 
-        Label sectionTitle = new Label("Actividad Reciente");
-        sectionTitle.getStyleClass().add("title-section");
+        activityLog.setAccessibleText("Actividad de esta sesión");
+        activityLog.setPlaceholder(ProductsView.label("Todavía no hubo cambios en esta sesión.", "products-detail"));
+        activityLog.setCellFactory(list -> new ListCell<>() {
+            {
+                setWrapText(true);
+                prefWidthProperty().bind(list.widthProperty().subtract(22));
+            }
 
-        activityLog.setEditable(false);
-        activityLog.setPrefRowCount(8);
-        activityLog.setWrapText(true);
-        activityLog.getStyleClass().add("text-area");
-
-        Button clearActivity = new Button("Limpiar Actividad");
-        clearActivity.getStyleClass().add("button-secondary");
-        clearActivity.setOnAction(e -> activityLog.clear());
-
-        HBox buttonBox = new HBox(clearActivity);
-        buttonBox.setAlignment(Pos.CENTER_RIGHT);
-
-        VBox activityCard = new VBox(12);
-        activityCard.getStyleClass().add("card");
-        activityCard.getChildren().addAll(activityLog, buttonBox);
-
-        section.getChildren().addAll(sectionTitle, activityCard);
+            @Override
+            protected void updateItem(String activity, boolean empty) {
+                super.updateItem(activity, empty);
+                setText(empty ? null : activity);
+            }
+        });
+        activityLog.setPrefHeight(144);
+        activityLog.getStyleClass().add("admin-activity");
+        VBox section = new VBox(10, header, activityLog);
+        section.getStyleClass().add("products-list");
         return section;
     }
 }

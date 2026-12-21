@@ -128,26 +128,30 @@ final class ProductsView extends BorderPane {
         edit.setOnAction(event -> showEditor(table.getSelectionModel().getSelectedItem()));
         removeButton.setId("products-remove");
         removeButton.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
-        removeButton.getStyleClass().add("products-danger");
         removeButton.setOnAction(event -> showRemoval(table.getSelectionModel().getSelectedItem()));
 
         Button changeCategory = button("Cambiar categoría");
         changeCategory.setId("product-change-category");
-        changeCategory.getStyleClass().add("products-secondary");
         changeCategory.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
         changeCategory.setOnAction(event -> showCategoryEditor(table.getSelectionModel().getSelectedItem()));
 
-        FlowPane actions = new FlowPane(8, 6, edit, removeButton, changeCategory);
+        FlowPane actions = new FlowPane(8, 8, edit, changeCategory, removeButton);
+        actions.getStyleClass().add("selection-actions");
+        for (Button action : List.of(edit, changeCategory, removeButton)) {
+            action.getStyleClass().add("products-secondary");
+        }
         selectedName.setId("products-selection");
         selectedPrice.setId("products-selected-price");
         selectedCost.setId("products-selected-cost");
         selection.getStyleClass().add("products-selection");
-        selection.setMaxHeight(Region.USE_PREF_SIZE);
+        selectedPrice.setMaxWidth(Double.MAX_VALUE);
+        selectedCost.setMaxWidth(Double.MAX_VALUE);
+        selectedCost.setAlignment(Pos.CENTER_RIGHT);
         BorderPane.setAlignment(selection, Pos.TOP_RIGHT);
-        selection.getChildren().addAll(selectedName, actions, selectedDetails, selectedPrice, selectedCost);
+        selection.getChildren().addAll(selectedName, selectedDetails, selectedPrice, selectedCost, actions);
         table.getSelectionModel().selectedItemProperty().addListener((observable, previous, product) ->
-            showSelection(product, actions));
-        showSelection(null, actions);
+            showSelection(product));
+        showSelection(null);
 
         message.setId("products-message");
         message.setWrapText(true);
@@ -164,11 +168,11 @@ final class ProductsView extends BorderPane {
         placeSelection(getWidth());
     }
 
-    private void showSelection(Product product, FlowPane actions) {
+    private void showSelection(Product product) {
         boolean selected = product != null;
         selectedName.setText(selected ? product.getName() : "Ningún producto seleccionado");
         selectedDetails.setText(selected ? "Código " + product.getId() + " · " + categoryName(product)
-            : "Elegí un producto para editar su precio o eliminarlo.");
+            : "Elegí una fila del listado.");
         selectedPrice.setText(selected ? "Precio de venta  " + formatPrice(product.getSalePrice()) : "");
         selectedPrice.setVisible(selected);
         selectedPrice.setManaged(selected);
@@ -176,8 +180,6 @@ final class ProductsView extends BorderPane {
         selectedCost.setText(hasCost ? "Precio de compra  " + formatPrice(product.getCostPrice()) : "");
         selectedCost.setVisible(hasCost);
         selectedCost.setManaged(hasCost);
-        actions.setVisible(selected);
-        actions.setManaged(selected);
         placeSelection(getWidth());
     }
 
@@ -187,9 +189,6 @@ final class ProductsView extends BorderPane {
             title.setText(width < 640 ? "Productos" : "Gestión de productos");
         }
         boolean wide = width >= 850;
-        boolean show = wide || table.getSelectionModel().getSelectedItem() != null;
-        selection.setVisible(show);
-        selection.setManaged(show);
         if (wide && workspace.getRight() != selection) {
             workspace.setTop(null);
             selection.setPrefWidth(262);
@@ -264,11 +263,11 @@ final class ProductsView extends BorderPane {
             }
         });
         TableColumn<Product, String> category = column("Categoría", ProductsView::categoryName, 103, 160);
-        TableColumn<Product, Product> price = column("Precio de venta", Function.identity(), 114, 146);
+        TableColumn<Product, Product> price = column("Venta", Function.identity(), 114, 146);
         price.setComparator(Comparator.comparingDouble(Product::getSalePrice));
         price.getStyleClass().add("products-price-column");
         price.setCellFactory(ignored -> salePriceCell());
-        TableColumn<Product, Double> cost = column("Precio de compra", Product::getCostPrice, 92, 146);
+        TableColumn<Product, Double> cost = column("Compra", Product::getCostPrice, 92, 146);
         cost.getStyleClass().add("products-cost-column");
         cost.setCellFactory(ignored -> priceCell("-"));
         table.getColumns().setAll(List.of(name, category, price, cost));
@@ -276,8 +275,6 @@ final class ProductsView extends BorderPane {
             boolean compact = current.doubleValue() < 640;
             category.setVisible(!compact);
             name.setMinWidth(compact ? 108 : 140);
-            price.setText(compact ? "Venta" : "Precio de venta");
-            cost.setText(compact ? "Compra" : "Precio de compra");
         });
         table.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER && table.getSelectionModel().getSelectedItem() != null) {
