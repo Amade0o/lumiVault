@@ -53,3 +53,11 @@ Usar una copia del catálogo para cambiar precios.
 
 - [ ] En Administración, verificar que los iconos de Productos, Categorías y Stock aparezcan al entrar y al volver desde cada módulo. En una ventana angosta, bajar hasta Stock y comprobar que el botón y el rótulo se vean juntos.
 - [ ] Achicar la ventana y seleccionar un producto y una categoría. Comprobar que se pueda bajar hasta cada tabla, que se lean ambos modos de búsqueda del mostrador y que el encabezado conserve el nombre y el regreso.
+
+## Auditoría del paquete de prueba
+
+El 22 de diciembre de 2026, `./gradlew test --offline --rerun-tasks` aprobó 324 pruebas JUnit y 18 escenarios Cucumber con Java 21. Las pruebas SQLite cubren la reversión completa ante un fallo al guardar el historial, las vistas previas desactualizadas y la doble confirmación. Las pruebas de búsqueda conservan la diferencia entre «n» y «ñ».
+
+Se generó un ZIP de prueba con `./build-windows.sh 2.0`. Se verificaron la integridad del ZIP, la presencia del ejecutable, el JRE y las bibliotecas de Windows para JavaFX y SQLite, y la carpeta de datos vacía. El JAR del ZIP se probó con JavaFX en Linux usando la ruta de datos de una instalación y una copia del catálogo de Marcelo. Se cotejaron los 160 productos a dos anchos, con entradas de lector simuladas, búsqueda manual, regreso al lector tras administrar y consulta del precio nuevo. Se verificaron los 14 vínculos de «categoria prueba» después del renombre. La resta de $5,50 modificó solo los dos productos elegidos con precio y agregó dos movimientos. La comprobación SQLite tras reabrir conservó los códigos, categorías, compra y stock. Los movimientos previos se conservaron con la adecuación prevista del movimiento 11. Se restauró el respaldo en una ubicación aparte y se cotejaron los 160 productos. La base original se verificó por hash antes y después.
+
+El ensayo anterior con EvoSuite 1.2.0 fue exploratorio. El informe registró que el generador de esa versión no pudo leer el bytecode Java 21. Se generaron 188 casos sobre una compilación temporal con Java 17 y los fuentes compilaron, pero esos casos no se ejecutaron como suite. La validación de entrega usa las pruebas reproducibles de Gradle y el recorrido de JavaFX sobre una copia. Quedan las comprobaciones de Windows y el lector del local.

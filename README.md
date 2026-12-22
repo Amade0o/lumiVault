@@ -19,7 +19,7 @@
 
 ## Descripción
 
-LumiVault es una aplicación de escritorio para administrar el stock de un comercio pequeño. Funciona de forma local, sin conexión a internet ni servidor: los datos se guardan en una base SQLite junto a la aplicación.
+LumiVault es una aplicación de escritorio para administrar el stock de un comercio pequeño. Funciona de forma local, sin conexión a internet ni servidor: en Windows el catálogo SQLite se guarda en `%LOCALAPPDATA%\LumiVault\data` de la cuenta del mostrador.
 
 ## Funcionalidades
 

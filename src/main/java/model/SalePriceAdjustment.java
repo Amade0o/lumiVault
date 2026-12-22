@@ -48,11 +48,7 @@ public final class SalePriceAdjustment {
     }
 
     public static BigDecimal parseFixedAmount(String amountText) {
-        String value = amountText.strip().replace(',', '.');
-        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
-            throw new IllegalArgumentException("Ingresá un monto con hasta dos decimales.");
-        }
-        BigDecimal amount = new BigDecimal(value);
+        BigDecimal amount = parseSignedDecimal(amountText, "Ingresá un monto con hasta dos decimales.");
         if (amount.signum() == 0) {
             throw new IllegalArgumentException("Ingresá un monto distinto de cero.");
         }
@@ -72,15 +68,20 @@ public final class SalePriceAdjustment {
     }
 
     private static BigDecimal parseAdjustmentFactor(String percentage) {
-        String value = percentage.strip().replace(',', '.');
-        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
-            throw new IllegalArgumentException("Ingresá un porcentaje con hasta dos decimales.");
-        }
-        BigDecimal factor = BigDecimal.ONE.add(new BigDecimal(value).movePointLeft(2));
+        BigDecimal percent = parseSignedDecimal(percentage, "Ingresá un porcentaje con hasta dos decimales.");
+        BigDecimal factor = BigDecimal.ONE.add(percent.movePointLeft(2));
         if (factor.signum() <= 0) {
             throw new IllegalArgumentException("La baja debe ser menor al 100 %.");
         }
         return factor;
+    }
+
+    private static BigDecimal parseSignedDecimal(String text, String invalidMessage) {
+        String value = text.strip().replace(',', '.');
+        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
+            throw new IllegalArgumentException(invalidMessage);
+        }
+        return new BigDecimal(value);
     }
 
     private static double adjustedPrice(Product product, UnaryOperator<BigDecimal> adjust) {

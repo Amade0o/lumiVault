@@ -86,3 +86,6 @@ dist/
 jre-temp.zip
 *.exe
 !gradle/wrapper/*.jar
+
+# Caché local de scripts de herramientas
+__pycache__/

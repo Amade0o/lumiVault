@@ -99,35 +99,6 @@ class SalePriceAdjustmentTest {
     }
 
     @Test
-    void readsPositiveAndNegativeFixedAmountsWithCommaOrDot() {
-        assertThat(SalePriceAdjustment.parseFixedAmount(" 500 ")).isEqualByComparingTo("500");
-        assertThat(SalePriceAdjustment.parseFixedAmount("+125,50")).isEqualByComparingTo("125.50");
-        assertThat(SalePriceAdjustment.parseFixedAmount("-20.10")).isEqualByComparingTo("-20.10");
-        for (String invalid : List.of("", "abc", "0", "-0", "-", "1.500", "1,234", "5,555", "--5", "1E3")) {
-            assertThatThrownBy(() -> SalePriceAdjustment.parseFixedAmount(invalid))
-                .isInstanceOf(IllegalArgumentException.class);
-        }
-    }
-
-    @Test
-    void rejectsInvalidFixedAmounts() throws SQLException {
-        List<Product> products = controller.getAllProducts();
-        for (String invalid : List.of("0", "0.001", "1E400")) {
-            assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(products, new BigDecimal(invalid)))
-                .isInstanceOf(IllegalArgumentException.class);
-        }
-    }
-
-    @Test
-    void rejectsASubtractionThatLeavesNoPositiveSalePrice() throws SQLException {
-        for (String amount : List.of("-120.10", "-120.11", "-500")) {
-            assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(List.of(product("00123")), new BigDecimal(amount)))
-                .isInstanceOf(IllegalArgumentException.class);
-        }
-        assertThat(SalePriceAdjustment.previewFixed(List.of(product("00800")), new BigDecimal("-500")).changes()).isEmpty();
-    }
-
-    @Test
     void datesOnlyEffectiveSaleChanges() throws SQLException {
         LocalDate today = LocalDate.now();
         assertThat(product("123").getSalePriceChangedOn()).isEqualTo(today);

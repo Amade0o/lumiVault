@@ -18,7 +18,8 @@ class FixedAmountAdjustmentTest {
         "500|500",
         "+500|500",
         "-500|-500",
-        "125,50|125.50",
+        "+125,50|125.50",
+        "-20.10|-20.10",
         "-125,50|-125.50",
         "125.5|125.5",
         "+0.01|0.01",
@@ -41,7 +42,7 @@ class FixedAmountAdjustmentTest {
         "", "   ", "\t", "abc", "1 000", ".5", "5.", "5,", ",5", "+.5", "-.5",
         "+", "-", "++5", "--5", "+-5", "-+5", "1,2,3", "1.2.3",
         "1,000.50", "1.000,50", "1E3", "5%", "$500", "NaN", "Infinity",
-        "−5", "1.999", "1,999", "5 0"
+        "−5", "1.500", "1,234", "5,555", "5 0"
     })
     void rejectsBlankOrMalformedFixedAmounts(String input) {
         assertThatThrownBy(() -> SalePriceAdjustment.parseFixedAmount(input))
@@ -243,6 +244,9 @@ class FixedAmountAdjustmentTest {
     void rejectsResultsOutsideTheStorableRange() {
         Product huge = new Product("9999", "Enorme", 0, Double.MAX_VALUE, 0, null);
 
+        assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(List.of(product("0001", 10)), new BigDecimal("1E400")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("fuera de rango");
         assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(List.of(huge), BigDecimal.ONE))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("fuera de rango");
