@@ -40,11 +40,23 @@ public final class SalePriceAdjustment {
         return previewPrices(products, price -> price.multiply(factor));
     }
 
-    public static Preview previewIncrease(List<Product> products, BigDecimal amount) {
-        if (amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Ingresá un monto mayor que cero con hasta dos decimales.");
+    public static Preview previewFixed(List<Product> products, BigDecimal amount) {
+        if (amount == null || amount.signum() == 0 || amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Ingresá un monto distinto de cero con hasta dos decimales.");
         }
         return previewPrices(products, price -> price.add(amount));
+    }
+
+    public static BigDecimal parseFixedAmount(String amountText) {
+        String value = amountText.strip().replace(',', '.');
+        if (!value.matches("[+-]?[0-9]+([.][0-9]{1,2})?")) {
+            throw new IllegalArgumentException("Ingresá un monto con hasta dos decimales.");
+        }
+        BigDecimal amount = new BigDecimal(value);
+        if (amount.signum() == 0) {
+            throw new IllegalArgumentException("Ingresá un monto distinto de cero.");
+        }
+        return amount;
     }
 
     private static Preview previewPrices(List<Product> products, UnaryOperator<BigDecimal> adjust) {
@@ -86,7 +98,7 @@ public final class SalePriceAdjustment {
         if (!Double.isFinite(next) || rounded.compareTo(BigDecimal.valueOf(next)) != 0) {
             throw new IllegalArgumentException("El precio resultante de " + product.getId() + " está fuera de rango.");
         }
-        if (next == 0) {
+        if (next <= 0) {
             throw new IllegalArgumentException("El ajuste dejaría a " + product.getId() + " sin precio de venta.");
         }
         return next;

@@ -28,8 +28,6 @@ import model.Product;
 import model.SalePriceAdjustment;
 import model.SalePriceAdjustment.Preview;
 
-import view.input.PriceInput;
-
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.text.NumberFormat;
@@ -72,9 +70,9 @@ final class SalePriceAdjustmentView extends VBox {
     private final ListView<Category> category = new ListView<>();
     private final TextField percent = new TextField();
     private final TextField amount = new TextField();
-    private final ToggleButton fixedIncrease = new ToggleButton("Monto fijo");
-    private final BooleanBinding useFixedIncrease = scope.isEqualTo(Scope.SELECTION)
-        .and(fixedIncrease.selectedProperty());
+    private final ToggleButton fixedAmount = new ToggleButton("Monto fijo");
+    private final BooleanBinding useFixedAmount = scope.isEqualTo(Scope.SELECTION)
+        .and(fixedAmount.selectedProperty());
     private final Label feedback = errorLabel();
     private final BorderPane page = new BorderPane();
     private final BorderPane setup = new BorderPane();
@@ -115,16 +113,17 @@ final class SalePriceAdjustmentView extends VBox {
         percent.setId("batch-percent");
         percent.setPromptText("Ej. 10 o -5");
         amount.setId("batch-amount");
-        amount.setPromptText("Ej. 500 o 125,50");
+        amount.setPromptText("Ej. 500 o -500");
         VBox adjustmentOptions = new VBox(adjustmentModeSelector());
         showForScope(adjustmentOptions, Scope.SELECTION);
 
         VBox percentageField = new VBox(4, fieldLabel("Variación (%)", percent), percent,
             label("Usá 10 para aumentar un 10 % o -5 para bajar un 5 %.", "products-detail"));
-        percentageField.visibleProperty().bind(useFixedIncrease.not());
+        percentageField.visibleProperty().bind(useFixedAmount.not());
         percentageField.managedProperty().bind(percentageField.visibleProperty());
-        VBox amountField = new VBox(4, fieldLabel("Monto a sumar por producto ($)", amount), amount);
-        amountField.visibleProperty().bind(useFixedIncrease);
+        VBox amountField = new VBox(4, fieldLabel("Monto fijo por producto ($)", amount), amount,
+            label("Usá 500 para sumar $500 o -500 para restar $500.", "products-detail"));
+        amountField.visibleProperty().bind(useFixedAmount);
         amountField.managedProperty().bind(amountField.visibleProperty());
 
         Button review = button("Revisar cambios");
@@ -136,7 +135,7 @@ final class SalePriceAdjustmentView extends VBox {
         percent.textProperty().addListener(observable -> feedback.setText(""));
 
         amount.textProperty().addListener(observable -> feedback.setText(""));
-        useFixedIncrease.addListener(observable -> feedback.setText(""));
+        useFixedAmount.addListener(observable -> feedback.setText(""));
         VBox products = new VBox(10, label("Productos a actualizar", "product-field-label"),
             choices, categoryField, picker);
         VBox adjustment = new VBox(8, adjustmentOptions, percentageField, amountField);
@@ -179,10 +178,10 @@ final class SalePriceAdjustmentView extends VBox {
     private StackPane adjustmentModeSelector() {
         ToggleButton percentage = new ToggleButton("Porcentaje");
         percentage.setId("batch-percentage-mode");
-        fixedIncrease.setId("batch-fixed-increase");
+        fixedAmount.setId("batch-fixed-amount");
 
         ToggleGroup modes = new ToggleGroup();
-        for (ToggleButton button : List.of(percentage, fixedIncrease)) {
+        for (ToggleButton button : List.of(percentage, fixedAmount)) {
             button.setToggleGroup(modes);
             button.getStyleClass().add("counter-mode");
             button.setOnAction(event -> modes.selectToggle(button));
@@ -194,11 +193,11 @@ final class SalePriceAdjustmentView extends VBox {
         thumb.setMouseTransparent(true);
         thumb.setMaxWidth(Region.USE_PREF_SIZE);
         thumb.prefWidthProperty().bind(percentage.widthProperty());
-        thumb.translateXProperty().bind(Bindings.when(fixedIncrease.selectedProperty())
+        thumb.translateXProperty().bind(Bindings.when(fixedAmount.selectedProperty())
             .then(percentage.widthProperty()).otherwise(0.0));
         StackPane.setAlignment(thumb, Pos.CENTER_LEFT);
 
-        StackPane selector = new StackPane(thumb, new HBox(percentage, fixedIncrease));
+        StackPane selector = new StackPane(thumb, new HBox(percentage, fixedAmount));
         selector.getStyleClass().add("counter-mode-selector");
         selector.setMaxWidth(Region.USE_PREF_SIZE);
         return selector;
@@ -290,14 +289,15 @@ final class SalePriceAdjustmentView extends VBox {
         }
 
         List<Product> products = productsForScope(target);
-        boolean fixed = useFixedIncrease.get();
+        boolean fixed = useFixedAmount.get();
         Preview preview;
         String adjustment;
         try {
             if (fixed) {
-                double increase = PriceInput.parse(amount.getText());
-                preview = SalePriceAdjustment.previewIncrease(products, BigDecimal.valueOf(increase));
-                adjustment = "+" + currency.format(increase) + " por producto";
+                BigDecimal amountValue = SalePriceAdjustment.parseFixedAmount(amount.getText());
+                preview = SalePriceAdjustment.previewFixed(products, amountValue);
+                String sign = amountValue.signum() > 0 ? "+" : "-";
+                adjustment = sign + currency.format(amountValue.abs()) + " por producto";
             } else {
                 preview = SalePriceAdjustment.preview(products, percent.getText());
                 adjustment = percent.getText().strip() + " %";

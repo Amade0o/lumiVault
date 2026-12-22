@@ -5,8 +5,9 @@ Estos resultados sirven para revisar cambios con `./gradlew test`. Las pruebas a
 | Situación | Resultado esperado |
 |---|---|
 | El padre consulta dos códigos parecidos, uno desconocido y vuelve a consultar el primero | Cada código conocido devuelve su propio nombre y precio. El desconocido queda sin resultado. Un producto de precio cero sigue siendo identificable. |
-| Busca por parte del nombre | Encuentra las coincidencias aunque escriba en mayúsculas o con espacios alrededor. |
-| Marcelo ingresa un importe | Puede usar coma o punto decimal. Un negativo, un valor ambiguo o fuera de rango se rechaza antes de guardar. |
+| Busca por parte del nombre | Encuentra las coincidencias aunque escriba en mayúsculas o con espacios alrededor. La «ñ» y la «n» son distintas: «cano» no encuentra «caño». |
+| Marcelo ingresa un precio | Puede usar coma o punto decimal. Un precio negativo, un valor ambiguo o fuera de rango se rechaza antes de guardar. |
+| Actualiza precios elegidos con porcentaje o monto fijo | El porcentaje y el monto fijo aceptan coma o punto con hasta dos decimales. Un monto positivo suma y uno negativo resta solo a los productos elegidos con precio. El monto fijo rechaza cero y los ajustes que dejan la venta en cero o negativa. |
 | Crea una categoría, carga un producto y cambia su precio | Al reabrir, el producto conserva código, categoría y último precio. El historial registra la edición. |
 | Una escritura falla o se repite un alta | Los productos, precios y movimientos anteriores se conservan. Una salida de stock rechazada tampoco agrega historial. |
 | Intenta eliminar una categoría | Si tiene productos, requiere un destino válido. JavaFX propone «Otros» cuando está disponible. La baja y el traslado se guardan juntos y conservan los códigos, precios e historial. Al cancelar o fallar, se conservan también los vínculos. |
@@ -42,10 +43,11 @@ Usar una copia del catálogo para cambiar precios.
 - [ ] Probar un importe inválido y luego guardar uno válido con coma. Comprobar que el aviso quede en la misma ventana y que el precio guardado aparezca en el listado y en el mostrador.
 - [ ] Volver a abrir el programa y consultar el producto editado. Verificar que conserve el precio. En una ventana angosta, comprobar que «Guardar precio» y «Cancelar» sigan accesibles.
 
-### Ajuste por porcentaje
+### Ajuste por porcentaje y monto fijo
 
 - [ ] Marcar dos productos usando búsquedas distintas, incluido un código con cero inicial. Cambiar la búsqueda y comprobar que ambos sigan en la vista previa. Volver al ajuste y cancelar. Verificar que el catálogo no cambie.
 - [ ] Ajustar una categoría con un porcentaje negativo y probar un aumento sobre todo el catálogo. Cotejar por código la vista previa, el listado y el historial después de confirmar. Verificar que se omitan los productos sin precio y se conserven el stock y la compra.
+- [ ] En «Productos elegidos», elegir «Monto fijo». Sumar un importe con coma y luego restar con un importe negativo. Comprobar que la vista previa anuncie «+$…» o «-$…», que solo cambien los productos elegidos con precio y que tras confirmar se conserven el stock, la compra, la fecha y el historial. Probar un monto que deje el precio en cero o negativo y verificar que se rechace antes de guardar.
 
 ### Revisión visual de JavaFX
 

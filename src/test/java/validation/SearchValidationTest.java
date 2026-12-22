@@ -2,7 +2,6 @@ package validation;
 
 import controller.Controller;
 import model.Product;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,6 +41,7 @@ class SearchValidationTest {
         assertThat(controller.searchProducts(pipes, "caño")).containsExactlyInAnyOrder(corrugated, bender);
         assertThat(controller.searchProducts(pipes, "CAÑO")).containsExactlyInAnyOrder(corrugated, bender);
         assertThat(controller.searchProducts(pipes, " caño corr ")).containsExactly(corrugated);
+        assertThat(controller.searchProductsByNameOrCode(pipes, "caño")).containsExactlyInAnyOrder(corrugated, bender);
     }
 
     @Test
@@ -59,12 +59,36 @@ class SearchValidationTest {
         assertThat(controller.searchProducts(items, "7791")).isEmpty();
     }
 
-    @Disabled("Pendiente: normalizar acentos. Hoy 'cano' no encuentra 'caño'.")
-    @Test
-    void findsNamesWithoutTypingTheAccent() {
+    @ParameterizedTest
+    @ValueSource(strings = {"cano", "CANO", "Cano", " cano "})
+    void doesNotConfuseEnieWithEn(String input) {
         Product corrugated = new Product("0003", "Caño corrugado genrod 22", 0, 3500, 0, null);
         List<Product> pipes = List.of(corrugated);
 
-        assertThat(controller.searchProducts(pipes, "cano")).containsExactly(corrugated);
+        assertThat(controller.searchProducts(pipes, input)).isEmpty();
+        assertThat(controller.searchProductsByNameOrCode(pipes, input)).isEmpty();
+        assertThat(controller.searchProducts(pipes, "caño")).containsExactly(corrugated);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cana", "CANA", "Cana", " cana "})
+    void searchingWithEnDoesNotFindEnieNames(String input) {
+        Product sugarCane = new Product("0005", "Cana de azúcar", 0, 100, 0, null);
+        Product fishingRod = new Product("0006", "Caña de pescar", 0, 200, 0, null);
+        List<Product> items = List.of(sugarCane, fishingRod);
+
+        assertThat(controller.searchProducts(items, input)).containsExactly(sugarCane);
+        assertThat(controller.searchProductsByNameOrCode(items, input)).containsExactly(sugarCane);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"caña", "CAÑA", "CaÑa", " caña "})
+    void searchingWithEnieFindsOnlyEnieNamesRegardlessOfCase(String input) {
+        Product sugarCane = new Product("0005", "Cana de azúcar", 0, 100, 0, null);
+        Product fishingRod = new Product("0006", "Caña de pescar", 0, 200, 0, null);
+        List<Product> items = List.of(sugarCane, fishingRod);
+
+        assertThat(controller.searchProducts(items, input)).containsExactly(fishingRod);
+        assertThat(controller.searchProductsByNameOrCode(items, input)).containsExactly(fishingRod);
     }
 }

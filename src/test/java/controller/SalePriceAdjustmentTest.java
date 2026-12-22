@@ -50,7 +50,7 @@ class SalePriceAdjustmentTest {
     @Test
     void addsTheSameAmountOnlyToChosenProductsWithAPrice() throws SQLException {
         var selected = List.of(product("00123"), product("00800"));
-        var preview = SalePriceAdjustment.previewIncrease(selected, new BigDecimal("5.15"));
+        var preview = SalePriceAdjustment.previewFixed(selected, new BigDecimal("5.15"));
         assertThat(preview.changes()).singleElement()
             .satisfies(change -> assertThat(change.newPrice()).isEqualTo(125.25));
         assertThat(preview.unpriced()).extracting(SalePriceAdjustment.ReviewedPrice::code).containsExactly("00800");
@@ -68,12 +68,63 @@ class SalePriceAdjustmentTest {
     }
 
     @Test
-    void rejectsInvalidFixedIncreases() throws SQLException {
-        List<Product> products = controller.getAllProducts();
-        for (String invalid : List.of("0", "-5", "0.001", "1E400")) {
-            assertThatThrownBy(() -> SalePriceAdjustment.previewIncrease(products, new BigDecimal(invalid)))
+    void subtractsTheSameAmountAndKeepsHistoryAndDate() throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE producto SET fecha_cambio_venta = '2020-01-02' WHERE id_producto IN ('00123', '123')");
+        }
+        var selected = List.of(product("00123"), product("00800"));
+        var amount = SalePriceAdjustment.parseFixedAmount("-20,10");
+        var preview = SalePriceAdjustment.previewFixed(selected, amount);
+        assertThat(preview.changes()).singleElement().satisfies(change -> {
+            assertThat(change.code()).isEqualTo("00123");
+            assertThat(change.previousPrice()).isEqualTo(120.10);
+            assertThat(change.newPrice()).isEqualTo(100.0);
+        });
+        assertThat(preview.unpriced()).extracting(SalePriceAdjustment.ReviewedPrice::code).containsExactly("00800");
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(product("00123").getSalePriceChangedOn()).isEqualTo(LocalDate.of(2020, 1, 2));
+
+        controller.updateSalePrices(preview);
+        Product updated = product("00123");
+        assertThat(updated.getSalePrice()).isEqualTo(100.0);
+        assertThat(updated.getSalePriceChangedOn()).isEqualTo(LocalDate.now());
+        assertThat(updated.getStockQuantity()).isEqualTo(4);
+        assertThat(updated.getCostPrice()).isZero();
+        assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(product("123").getSalePriceChangedOn()).isEqualTo(LocalDate.of(2020, 1, 2));
+        assertThat(product("00800").getSalePrice()).isZero();
+        assertThat(priceHistory("00123")).hasSize(1);
+        assertThat(priceHistory("123")).isEmpty();
+        assertThat(priceHistory("00800")).isEmpty();
+    }
+
+    @Test
+    void readsPositiveAndNegativeFixedAmountsWithCommaOrDot() {
+        assertThat(SalePriceAdjustment.parseFixedAmount(" 500 ")).isEqualByComparingTo("500");
+        assertThat(SalePriceAdjustment.parseFixedAmount("+125,50")).isEqualByComparingTo("125.50");
+        assertThat(SalePriceAdjustment.parseFixedAmount("-20.10")).isEqualByComparingTo("-20.10");
+        for (String invalid : List.of("", "abc", "0", "-0", "-", "1.500", "1,234", "5,555", "--5", "1E3")) {
+            assertThatThrownBy(() -> SalePriceAdjustment.parseFixedAmount(invalid))
                 .isInstanceOf(IllegalArgumentException.class);
         }
+    }
+
+    @Test
+    void rejectsInvalidFixedAmounts() throws SQLException {
+        List<Product> products = controller.getAllProducts();
+        for (String invalid : List.of("0", "0.001", "1E400")) {
+            assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(products, new BigDecimal(invalid)))
+                .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void rejectsASubtractionThatLeavesNoPositiveSalePrice() throws SQLException {
+        for (String amount : List.of("-120.10", "-120.11", "-500")) {
+            assertThatThrownBy(() -> SalePriceAdjustment.previewFixed(List.of(product("00123")), new BigDecimal(amount)))
+                .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(SalePriceAdjustment.previewFixed(List.of(product("00800")), new BigDecimal("-500")).changes()).isEmpty();
     }
 
     @Test
@@ -237,6 +288,180 @@ class SalePriceAdjustmentTest {
         controller.updateSalePrices(fresh);
         assertThat(product("00800").getSalePrice()).isEqualTo(55);
         assertThat(priceHistory("00800")).hasSize(2);
+    }
+
+    @Test
+    void subtractsWithDotAndRecordsHistoryWithPreviousAndNewValues() throws SQLException {
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00123")), SalePriceAdjustment.parseFixedAmount("-0.10"));
+
+        controller.updateSalePrices(preview);
+
+        Product updated = product("00123");
+        assertThat(updated.getSalePrice()).isEqualTo(120.0);
+        assertThat(updated.getName()).isEqualTo("Lámpara 00123");
+        assertThat(updated.getCategory().getId()).isEqualTo(category.getId());
+        assertThat(updated.getCategory().getName()).isEqualTo("Iluminación");
+        assertThat(updated.getStockQuantity()).isEqualTo(4);
+        assertThat(updated.getCostPrice()).isZero();
+        assertThat(updated.getSalePriceChangedOn()).isEqualTo(LocalDate.now());
+        assertThat(priceHistory("00123")).singleElement().satisfies(movement ->
+            assertThat(movement.getDescription())
+                .matches("Actualización de precio de venta: \\$120[.,]10 → \\$120[.,]00"));
+    }
+
+    @Test
+    void subtractsFromUnassignedProductAndKeepsNullCategory() throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE producto SET id_categoria = NULL WHERE id_producto = '123'");
+        }
+        Product unassigned = product("123");
+        assertThat(unassigned.getCategory()).isNull();
+
+        controller.updateSalePrices(SalePriceAdjustment.previewFixed(
+            List.of(unassigned), SalePriceAdjustment.parseFixedAmount("-50,25")));
+
+        Product updated = product("123");
+        assertThat(updated.getSalePrice()).isEqualTo(149.75);
+        assertThat(updated.getCategory()).isNull();
+        assertThat(priceHistory("123")).hasSize(1);
+        assertThat(priceHistory("00123")).isEmpty();
+    }
+
+    @Test
+    void subtractsFromCodeWithLeadingZerosAndApostrophe() throws SQLException {
+        addProduct("000A'B", 50);
+
+        controller.updateSalePrices(SalePriceAdjustment.previewFixed(
+            List.of(product("000A'B")), SalePriceAdjustment.parseFixedAmount("-5,25")));
+
+        assertThat(product("000A'B").getSalePrice()).isEqualTo(44.75);
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("000A'B")).hasSize(1);
+        assertThat(priceHistory("00123")).isEmpty();
+    }
+
+    @Test
+    void addsUsingParsedAmountWithPlusSignAndLeadingZeros() throws SQLException {
+        controller.updateSalePrices(SalePriceAdjustment.previewFixed(
+            List.of(product("00123")), SalePriceAdjustment.parseFixedAmount("+00010,50")));
+
+        assertThat(product("00123").getSalePrice()).isEqualTo(130.60);
+        assertThat(priceHistory("00123")).hasSize(1);
+    }
+
+    @Test
+    void addingAndSubtractingTheSameAmountRestoresTheOriginalPrice() throws SQLException {
+        controller.updateSalePrices(SalePriceAdjustment.previewFixed(
+            List.of(product("00123")), SalePriceAdjustment.parseFixedAmount("15,25")));
+        assertThat(product("00123").getSalePrice()).isEqualTo(135.35);
+
+        controller.updateSalePrices(SalePriceAdjustment.previewFixed(
+            List.of(product("00123")), SalePriceAdjustment.parseFixedAmount("-15,25")));
+
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("00123")).hasSize(2);
+    }
+
+    @Test
+    void selectedUnpricedProductProducesNoChangesAndNoHistory() throws SQLException {
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00800")), SalePriceAdjustment.parseFixedAmount("-5"));
+        assertThat(preview.changes()).isEmpty();
+        assertThat(preview.unpriced()).hasSize(1);
+
+        controller.updateSalePrices(preview);
+
+        assertThat(product("00800").getSalePrice()).isZero();
+        assertThat(product("00800").getSalePriceChangedOn()).isNull();
+        assertThat(priceHistory("00800")).isEmpty();
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("00123")).isEmpty();
+    }
+
+    @Test
+    void subtractionRollsBackAllProductsWhenSecondHistoryWriteFails() throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE producto SET fecha_cambio_venta = NULL");
+        }
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00123"), product("123")), SalePriceAdjustment.parseFixedAmount("-10"));
+        try (var statement = connection.createStatement()) {
+            statement.execute("""
+                CREATE TEMP TRIGGER reject_second_price BEFORE INSERT ON movimiento
+                WHEN NEW.id_producto = '123'
+                BEGIN SELECT RAISE(ABORT, 'fallo en el segundo producto'); END
+                """);
+        }
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview)).isInstanceOf(SQLException.class);
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(product("123").getSalePrice()).isEqualTo(200);
+        assertThat(product("00123").getSalePriceChangedOn()).isNull();
+        assertThat(product("123").getSalePriceChangedOn()).isNull();
+        assertThat(priceHistory("00123")).isEmpty();
+        assertThat(priceHistory("123")).isEmpty();
+    }
+
+    @Test
+    void rejectsOutdatedFixedSubtractionPreview() throws SQLException {
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00123"), product("123")), SalePriceAdjustment.parseFixedAmount("-10"));
+        controller.updateSalePrice(product("123"), 220);
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(product("123").getSalePrice()).isEqualTo(220);
+        assertThat(priceHistory("00123")).isEmpty();
+        assertThat(priceHistory("123")).hasSize(1);
+    }
+
+    @Test
+    void rejectsFixedPreviewWhenOmittedUnpricedProductGetsPrice() throws SQLException {
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00123"), product("00800")), SalePriceAdjustment.parseFixedAmount("-5"));
+        try (Connection other = DriverManager.getConnection(databaseUrl)) {
+            DatabaseConnection.setTestConnection(other);
+            controller.updateSalePrice(product("00800"), 50);
+        }
+        DatabaseConnection.setTestConnection(connection);
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("00800").getSalePrice()).isEqualTo(50);
+        assertThat(priceHistory("00800")).hasSize(1);
+        assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+        assertThat(priceHistory("00123")).isEmpty();
+    }
+
+    @Test
+    void confirmingTheSameFixedPreviewTwiceAppliesItOnlyOnce() throws SQLException {
+        var preview = SalePriceAdjustment.previewFixed(
+            List.of(product("00123")), SalePriceAdjustment.parseFixedAmount("-10"));
+        controller.updateSalePrices(preview);
+        assertThat(product("00123").getSalePrice()).isEqualTo(110.10);
+        assertThat(priceHistory("00123")).hasSize(1);
+
+        assertThatThrownBy(() -> controller.updateSalePrices(preview))
+            .isInstanceOf(SQLException.class).hasMessageContaining("catálogo cambió");
+        assertThat(product("00123").getSalePrice()).isEqualTo(110.10);
+        assertThat(priceHistory("00123")).hasSize(1);
+    }
+
+    @Test
+    void rejectsFixedPreviewWithInvalidResultingPriceBeforeWriting() throws SQLException {
+        Product current = product("00123");
+        for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            var row = new SalePriceAdjustment.ReviewedPrice(current.getId(), current.getName(),
+                current.getCategory().getId(), current.getCreationMovementId(), current.getSalePrice(), invalid);
+            var preview = new SalePriceAdjustment.Preview(List.of(row));
+
+            assertThatThrownBy(() -> controller.updateSalePrices(preview))
+                .isInstanceOf(SQLException.class).hasMessageContaining("Precio de venta inválido");
+            assertThat(product("00123").getSalePrice()).isEqualTo(120.10);
+            assertThat(priceHistory("00123")).isEmpty();
+        }
     }
 
     private void addProduct(String code, double price) throws SQLException {
