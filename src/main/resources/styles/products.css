@@ -170,3 +170,23 @@
     -fx-background-color: #eef2eb;
     -fx-background-radius: 8px;
 }
+
+.radio-button.batch-choice {
+    -fx-padding: 8 10;
+    -fx-border-width: 1px;
+    -fx-border-color: #b8c6b2;
+    -fx-background-color: white;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+}
+.radio-button.batch-choice:selected { -fx-background-color: #e3eddc; }
+.radio-button.batch-choice:focused { -fx-border-color: -fx-green-primary; }
+.batch-adjustment, .label.batch-summary {
+    -fx-padding: 12 14;
+    -fx-background-color: #eef2eb;
+    -fx-background-radius: 8px;
+}
+
+#batch-products .list-cell:filled { -fx-padding: 5 8; -fx-background-color: white; -fx-border-color: transparent transparent #e9ede7 transparent; }
+#batch-products .list-cell:filled:hover { -fx-background-color: #f3f6f1; }
+#batch-products .list-cell:filled:selected { -fx-background-color: #e3eddc; }

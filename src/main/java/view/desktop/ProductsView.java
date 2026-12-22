@@ -49,7 +49,7 @@ final class ProductsView extends BorderPane {
     private final Label message = new Label();
     private final ObservableList<Product> visibleProducts = FXCollections.observableArrayList();
     private final TableView<Product> table = new TableView<>();
-    private final Button edit = button("Editar precio");
+    private final Button edit = button("Editar por monto");
     private final BorderPane workspace = new BorderPane();
     private final ScrollPane listPage = new ScrollPane(workspace);
     private final VBox selection = new VBox(8);
@@ -314,7 +314,9 @@ final class ProductsView extends BorderPane {
                     }
                     activity.accept("Ajuste de precios: " + count + " precios de venta.");
                 });
-            showTask(taskScroll(form), null);
+            ScrollPane scroll = taskScroll(form);
+            scroll.setFitToHeight(true);
+            showTask(scroll, null);
             form.focusScope();
         } catch (SQLException failure) {
             reportFailure(message, "No se pudo abrir el ajuste de precios.", failure);
@@ -388,7 +390,7 @@ final class ProductsView extends BorderPane {
         summary.setRight(current);
         identity.setAlignment(Pos.CENTER_LEFT);
         BorderPane.setMargin(current, new Insets(0, 0, 0, 10));
-        Label fieldLabel = label("Nuevo " + priceType, "product-field-label");
+        Label fieldLabel = label("Monto final en pesos", "product-field-label");
         TextField price = new TextField(draft);
         price.setId(editingCost ? "product-cost-price" : "product-sale-price");
         price.setMaxWidth(240);
@@ -494,7 +496,9 @@ final class ProductsView extends BorderPane {
 
     static ScrollPane taskScroll(VBox card) {
         card.getStyleClass().add("products-editor");
-        card.setMaxWidth(560);
+        if (!card.maxWidthProperty().isBound()) {
+            card.setMaxWidth(560);
+        }
         StackPane content = new StackPane(card);
         content.setAlignment(Pos.TOP_CENTER);
         content.getStyleClass().add("products-editor-body");

@@ -38,7 +38,7 @@ Usar una copia del catálogo para cambiar precios.
 
 - [ ] Abrir Administración › Productos. Buscar parte de un nombre y, por separado, escanear un código con cero inicial. Confirmar que el listado muestre el artículo esperado y que la ficha coincida con la fila seleccionada.
 - [ ] En una copia, seleccionar un producto y pulsar «Eliminar producto». Verificar el nombre y el código en la confirmación, cancelar y comprobar que siga en el catálogo.
-- [ ] Elegir «Editar precio». Comprobar que se abra la venta con el importe seleccionado. Pasar a «Editar precio de compra» y volver a venta para comprobar que conserva lo escrito. Escribir un importe, cancelar y comprobar que se conserve el precio anterior. Guardar una compra y verificar que la venta permanezca igual.
+- [ ] Elegir «Editar por monto». Comprobar que se abra la venta con el importe seleccionado. Pasar a «Editar precio de compra» y volver a venta para comprobar que conserva lo escrito. Escribir un importe, cancelar y comprobar que se conserve el precio anterior. Guardar una compra y verificar que la venta permanezca igual.
 - [ ] Probar un importe inválido y luego guardar uno válido con coma. Comprobar que el aviso quede en la misma ventana y que el precio guardado aparezca en el listado y en el mostrador.
 - [ ] Volver a abrir el programa y consultar el producto editado. Verificar que conserve el precio. En una ventana angosta, comprobar que «Guardar precio» y «Cancelar» sigan accesibles.
 

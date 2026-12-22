@@ -3,13 +3,16 @@ package view.desktop;
 import controller.Controller;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.binding.ObjectBinding;
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -17,6 +20,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import model.Category;
@@ -61,16 +65,20 @@ final class SalePriceAdjustmentView extends VBox {
     private final IntConsumer saved;
     private final Set<String> selectedCodes = new HashSet<>();
     private final NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-AR"));
-    private final ListView<Scope> scope = new ListView<>(FXCollections.observableArrayList(Scope.values()));
+    private final ToggleGroup scopes = new ToggleGroup();
+    private final ObjectBinding<Scope> scope = Bindings.createObjectBinding(() ->
+        scopes.getSelectedToggle() == null ? null : (Scope) scopes.getSelectedToggle().getUserData(),
+        scopes.selectedToggleProperty());
     private final ListView<Category> category = new ListView<>();
     private final TextField percent = new TextField();
     private final TextField amount = new TextField();
     private final ToggleButton fixedIncrease = new ToggleButton("Monto fijo");
-    private final BooleanBinding useFixedIncrease = scope.getSelectionModel().selectedItemProperty().isEqualTo(Scope.SELECTION)
+    private final BooleanBinding useFixedIncrease = scope.isEqualTo(Scope.SELECTION)
         .and(fixedIncrease.selectedProperty());
     private final Label feedback = errorLabel();
     private final BorderPane page = new BorderPane();
-    private final VBox setup = new VBox(10);
+    private final BorderPane setup = new BorderPane();
+    private final VBox adjustmentControls = new VBox(12);
 
     SalePriceAdjustmentView(Controller controller, List<Product> catalog, List<Category> categories,
                             Category initialCategory, Runnable cancel, IntConsumer saved) {
@@ -80,10 +88,18 @@ final class SalePriceAdjustmentView extends VBox {
         this.saved = saved;
         setSpacing(12);
 
-        scope.setId("batch-scope");
-        scope.setMaxWidth(Double.MAX_VALUE);
-        scope.setAccessibleText("Elegí el alcance");
-        scope.setPrefHeight(88);
+        FlowPane choices = new FlowPane(8, 8);
+        choices.setId("batch-scope");
+        for (Scope option : Scope.values()) {
+            RadioButton choice = new RadioButton(option.title);
+            choice.setToggleGroup(scopes);
+            choice.setUserData(option);
+            choice.getStyleClass().add("batch-choice");
+            choices.getChildren().add(choice);
+            if (initialCategory != null && option == Scope.CATEGORY) {
+                choice.setSelected(true);
+            }
+        }
         category.setId("batch-category");
         category.setMaxWidth(Double.MAX_VALUE);
         category.setAccessibleText("Elegí una categoría");
@@ -94,6 +110,8 @@ final class SalePriceAdjustmentView extends VBox {
         VBox picker = productPicker();
         showForScope(picker, Scope.SELECTION);
 
+        percent.setMaxWidth(200);
+        amount.setMaxWidth(200);
         percent.setId("batch-percent");
         percent.setPromptText("Ej. 10 o -5");
         amount.setId("batch-amount");
@@ -101,34 +119,60 @@ final class SalePriceAdjustmentView extends VBox {
         VBox adjustmentOptions = new VBox(adjustmentModeSelector());
         showForScope(adjustmentOptions, Scope.SELECTION);
 
-        VBox percentageField = new VBox(4, fieldLabel("Porcentaje", percent), percent,
+        VBox percentageField = new VBox(4, fieldLabel("Variación (%)", percent), percent,
             label("Usá 10 para aumentar un 10 % o -5 para bajar un 5 %.", "products-detail"));
         percentageField.visibleProperty().bind(useFixedIncrease.not());
         percentageField.managedProperty().bind(percentageField.visibleProperty());
-        VBox amountField = new VBox(4, fieldLabel("Monto a sumar por producto", amount), amount);
+        VBox amountField = new VBox(4, fieldLabel("Monto a sumar por producto ($)", amount), amount);
         amountField.visibleProperty().bind(useFixedIncrease);
         amountField.managedProperty().bind(amountField.visibleProperty());
 
-        Button review = button("Ver vista previa");
+        Button review = button("Revisar cambios");
         review.setId("batch-review");
-        review.disableProperty().bind(scope.getSelectionModel().selectedItemProperty().isNull());
+        review.disableProperty().bind(scope.isNull());
         review.setOnAction(event -> showPreview());
-        scope.getSelectionModel().selectedItemProperty().addListener(observable -> feedback.setText(""));
+        scope.addListener(observable -> feedback.setText(""));
         category.getSelectionModel().selectedItemProperty().addListener(observable -> feedback.setText(""));
         percent.textProperty().addListener(observable -> feedback.setText(""));
 
         amount.textProperty().addListener(observable -> feedback.setText(""));
         useFixedIncrease.addListener(observable -> feedback.setText(""));
-        setup.getChildren().addAll(fieldLabel("¿Qué productos querés actualizar?", scope), scope, categoryField, picker,
-            adjustmentOptions, percentageField, amountField,
-            feedback, new FlowPane(8, 8, review, secondary("Cancelar", cancel)));
-        getChildren().addAll(label("Actualizar precios", "products-heading"),
-            label("Se actualizan los precios de venta.", "products-detail"), page);
+        VBox products = new VBox(10, label("Productos a actualizar", "product-field-label"),
+            choices, categoryField, picker);
+        VBox adjustment = new VBox(8, adjustmentOptions, percentageField, amountField);
+        adjustment.getStyleClass().add("batch-adjustment");
+        adjustment.visibleProperty().bind(scope.isNotNull());
+        adjustment.managedProperty().bind(adjustment.visibleProperty());
+        adjustmentControls.getChildren().addAll(adjustment, feedback,
+            new FlowPane(8, 8, review, secondary("Cancelar", cancel)));
+        setup.setCenter(products);
+        VBox.setVgrow(picker, Priority.ALWAYS);
+        VBox.setVgrow(page, Priority.ALWAYS);
+        widthProperty().addListener(observable -> placeAdjustmentControls());
+        scope.addListener(observable -> placeAdjustmentControls());
+        placeAdjustmentControls();
+        getChildren().addAll(label("Actualizar precios de venta", "products-heading"), page);
         page.setCenter(setup);
+        maxWidthProperty().bind(Bindings.when(scope.isEqualTo(Scope.SELECTION)
+            .and(page.centerProperty().isEqualTo(setup))).then(1050.0).otherwise(560.0));
         if (initialCategory != null) {
-            scope.getSelectionModel().select(Scope.CATEGORY);
             categories.stream().filter(item -> item.getId() == initialCategory.getId())
                 .findFirst().ifPresent(category.getSelectionModel()::select);
+        }
+    }
+
+    private void placeAdjustmentControls() {
+        boolean sideBySide = scope.get() == Scope.SELECTION && getWidth() >= 840;
+        if (sideBySide) {
+            setup.setBottom(null);
+            adjustmentControls.setPrefWidth(275);
+            BorderPane.setMargin(adjustmentControls, new Insets(0, 0, 0, 18));
+            setup.setRight(adjustmentControls);
+        } else {
+            setup.setRight(null);
+            adjustmentControls.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            BorderPane.setMargin(adjustmentControls, new Insets(14, 0, 0, 0));
+            setup.setBottom(adjustmentControls);
         }
     }
 
@@ -161,12 +205,14 @@ final class SalePriceAdjustmentView extends VBox {
     }
 
     private void showForScope(VBox section, Scope target) {
-        section.visibleProperty().bind(scope.getSelectionModel().selectedItemProperty().isEqualTo(target));
+        section.visibleProperty().bind(scope.isEqualTo(target));
         section.managedProperty().bind(section.visibleProperty());
     }
 
     void focusScope() {
-        scope.requestFocus();
+        var selected = scopes.getSelectedToggle();
+        var target = selected == null ? scopes.getToggles().getFirst() : selected;
+        ((RadioButton) target).requestFocus();
     }
 
     private VBox productPicker() {
@@ -177,21 +223,37 @@ final class SalePriceAdjustmentView extends VBox {
         Label count = label("0 productos elegidos", "products-detail");
         ListView<Product> products = new ListView<>(FXCollections.observableArrayList(catalog));
         products.setId("batch-products");
-        products.setPrefHeight(190);
+        products.setPrefHeight(340);
+        products.setMinHeight(305);
+        VBox.setVgrow(products, Priority.ALWAYS);
         products.setPlaceholder(new Label("No se encontraron productos."));
-        products.setCellFactory(list -> productChoice(count));
+        products.setCellFactory(list -> productChoice(count, list));
         search.textProperty().addListener((observable, previous, query) ->
             products.getItems().setAll(controller.searchProductsByNameOrCode(catalog, query)));
-        return new VBox(5, search, count, products);
+        count.setMinWidth(Region.USE_PREF_SIZE);
+        search.setMinWidth(0);
+        HBox.setHgrow(search, Priority.ALWAYS);
+        HBox filter = new HBox(10, search, count);
+        filter.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(8, filter, products);
     }
 
-    private ListCell<Product> productChoice(Label count) {
+    private ListCell<Product> productChoice(Label count, ListView<Product> list) {
         return new ListCell<>() {
             private final CheckBox check = new CheckBox();
+            private final Label name = label("", "catalog-item-name");
+            private final Label codeLabel = label("", "catalog-item-code");
+            private final Label sale = label("", "catalog-item-price");
 
             {
-                check.setWrapText(true);
-                check.maxWidthProperty().bind(widthProperty().subtract(20));
+                VBox identity = new VBox(2, name, codeLabel);
+                identity.setMinWidth(0);
+                HBox.setHgrow(identity, Priority.ALWAYS);
+                sale.setMinWidth(Region.USE_PREF_SIZE);
+                HBox row = new HBox(10, identity, sale);
+                row.setAlignment(Pos.CENTER_LEFT);
+                row.prefWidthProperty().bind(list.widthProperty().subtract(60));
+                check.setGraphic(row);
                 check.setOnAction(event -> {
                     String code = getItem().getId();
                     if (check.isSelected()) {
@@ -199,7 +261,7 @@ final class SalePriceAdjustmentView extends VBox {
                     } else {
                         selectedCodes.remove(code);
                     }
-                    count.setText(selectedCodes.size() + " productos elegidos");
+                    count.setText(selectedCodes.size() == 1 ? "1 producto elegido" : selectedCodes.size() + " productos elegidos");
                     feedback.setText("");
                 });
             }
@@ -210,7 +272,10 @@ final class SalePriceAdjustmentView extends VBox {
                 if (empty || product == null) {
                     setGraphic(null);
                 } else {
-                    check.setText(product.getName() + " · " + product.getId());
+                    name.setText(product.getName());
+                    codeLabel.setText("Código " + product.getId());
+                    sale.setText(product.getSalePrice() > 0 ? currency.format(product.getSalePrice()) : "Sin precio");
+                    check.setAccessibleText(product.getName() + ", " + codeLabel.getText() + ", " + sale.getText());
                     check.setSelected(selectedCodes.contains(product.getId()));
                     setGraphic(check);
                 }
@@ -219,7 +284,7 @@ final class SalePriceAdjustmentView extends VBox {
     }
 
     private void showPreview() {
-        Scope target = scope.getSelectionModel().getSelectedItem();
+        Scope target = scope.get();
         if (!hasValidSelection(target)) {
             return;
         }
@@ -297,7 +362,7 @@ final class SalePriceAdjustmentView extends VBox {
             + preview.unchanged() + " sin cambio";
         VBox review = new VBox(8, label("Vista previa", "products-selection-name"),
             label(scopeDescription, "products-detail"),
-            label(summary, "product-field-label"), previewRows(preview), saveError,
+            label(summary, "batch-summary"), previewRows(preview), saveError,
             new FlowPane(8, 8, back, secondary("Cancelar", cancel), confirm));
         page.setCenter(review);
         back.requestFocus();

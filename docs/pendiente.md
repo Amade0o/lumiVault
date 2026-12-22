@@ -84,6 +84,10 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ## Mostrador e interfaz
 
+- [x] Ordenar «Productos elegidos» con identificación en dos líneas, precio alineado y contador junto al buscador.
+
+- [x] Distinguir la edición individual por monto final del ajuste por lote y agrupar los controles de alcance, ajuste y revisión.
+
 - [ ] **Revisar el aspecto y la legibilidad de toda la interfaz.** Buscar una presentación cuidada, con texto legible en el equipo del local y acciones fáciles de reconocer. La revisión de desarrollo ya cubrió las 14 pantallas principales en dos tamaños. Resta validar las fuentes, los iconos y el escalado del equipo del local.
   - [x] Aplicar al mostrador la revisión de Mili sobre el selector, la distancia a Buscar y la distribución del resultado. En JavaFX se cotejaron los 160 nombres e importes de una copia por código en paneles de 380 y 700 px, la recuperación del foco, el aviso de código desconocido y la búsqueda por nombre. La lectura de pie con el monitor del local sigue pendiente.
   - [x] Abrir listo para escanear, ofrecer ingreso manual por código o nombre y presentar el precio en una sección integrada de la ficha. Verificado en JavaFX con entradas de lector simuladas a dos anchos.
@@ -111,7 +115,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ## Administración de productos y precios
 
 - [x] **Conservar los costos y cantidades de la base de Marcelo.** La entrega usa el catálogo vigente con los valores cargados por el comercio. Marcelo los actualizará desde la interfaz cuando corresponda.
-- [x] **Cargar, consultar y editar el precio de compra por producto.** El alta ofrece un campo opcional y la ficha de Administración muestra el importe guardado cuando existe. «Editar precio» abre directamente la venta y permite pasar a compra. Cada formulario guarda únicamente el precio elegido y conserva el stock. El alta solicita una categoría y admite el escaneo y el precio de venta pendiente.
+- [x] **Cargar, consultar y editar el precio de compra por producto.** El alta ofrece un campo opcional y la ficha de Administración muestra el importe guardado cuando existe. «Editar por monto» abre directamente la venta y permite pasar a compra. Cada formulario guarda únicamente el precio elegido y conserva el stock. El alta solicita una categoría y admite el escaneo y el precio de venta pendiente.
 - [x] **Mostrar el precio de compra en la tabla de Gestión.** Usar un guion (-) si falta y mantener solo la venta en el mostrador.
 - [x] **Verificar la edición de precios con la compra desactivada.** En una copia de Marcelo, se cambió la venta desde JavaFX, se reabrió el catálogo y se cotejaron el costo, el stock y el historial.
 - [ ] **Evaluar una opción general «Usar precio de compra» en Administración.** Queda postergada.
@@ -136,7 +140,8 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 ### Gestión en la misma ventana
 
 - [x] **Permitir renombrar categorías** conservando el ID y los productos vinculados. Aplicar la misma comparación de nombres que en el alta, excluyendo la propia categoría. Comprobar que el nuevo nombre aparezca en las listas y en el alta después de reabrir.
-- [ ] **Renombrar `categoria prueba`** cuando se defina el nombre. Marcelo la usa. Conservar los 14 productos de la copia y verificar el total vigente en la entrega. Esta decisión reemplaza la propuesta de repartir los artículos y borrar la categoría.
+- [x] Renombrar `categoria prueba` a **Ferretería y repuestos** en el catálogo de desarrollo. Se conservó el ID y se cotejaron los 13 vínculos actuales, los 163 productos y los 512 movimientos. La referencia v1 tiene 14 productos en esa categoría.
+- [ ] Al entregar, aplicar el nombre **Ferretería y repuestos** al catálogo vigente del local si todavía figura como `categoria prueba`. Verificar la cantidad vinculada antes y después.
 - [x] **Permitir cambiar la categoría de un producto existente**, incluso si quedó sin categoría. Verificar por código que se conserve su precio e historial y que solo cambie el vínculo elegido.
 - [x] **Reunir la lista y las acciones en la misma pantalla.** Mostrar nombre, cantidad y acceso a los productos de cada categoría. Dar menos espacio al ID, reducir el espacio vacío, revisar los iconos y quitar protagonismo a Eliminar. Al terminar o cancelar, volver a la gestión de categorías.
 - [x] **Revisar los mensajes y las confirmaciones.** Avisar en castellano cuando el nombre esté vacío y permitir corregir el texto tras un error. Conservar el aviso de duplicado y la confirmación con el nombre y la cantidad de productos. «Otros» aparece como destino inicial cuando está disponible. Se verificaron la cancelación y la reversión ante un fallo de la baja en una copia del catálogo de Marcelo.
@@ -161,6 +166,9 @@ Seguir la [guía de actualización](../README.md#actualizar-el-local-de-marcelo)
 
 ## Ideas postergadas y alcance
 
-- **Productos que cambian poco.** En la entrevista surgió analizar cuáles aumentan más seguido y agrupar los que fluctúan poco. Se consideraron una subcategoría elegida por Marcelo y la posibilidad de automatizarla. Preocupa que mantener esos grupos o entender por qué se excluyó un producto complique una tarea sencilla. Por ahora alcanza con seleccionar productos en la lista. La agrupación y su automatización quedan postergadas.
 - **Impresión y exportación.** Marcelo indicó que consultar los precios en pantalla le alcanza. Tampoco pidió seguimiento de disponibilidad.
 - [ ] **Última prioridad, muy baja: evaluar diseño adaptable.** Estimar el esfuerzo para que la interfaz se acomode a distintas resoluciones y tamaños de ventana, después de validar la pantalla que usan en el local.
+
+## Ideas archivadas fuera del plan
+
+- Agrupar productos según cuánto fluctúa su precio. Sin trabajo previsto.
