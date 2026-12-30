@@ -89,3 +89,6 @@ jre-temp.zip
 
 # Caché local de scripts de herramientas
 __pycache__/
+
+# Capturas
+docs/pictures/
