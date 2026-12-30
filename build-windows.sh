@@ -43,7 +43,7 @@ unzip -q "$jre_cache" -d "$staging"
 mv -- "$staging/jdk-21.0.2+13-jre" "$package/jre"
 test -s "$package/jre/bin/java.exe"
 
-cp docs/INSTRUCCIONES-WINDOWS.txt "$package/README.txt"
+cp docs/INSTRUCCIONES-WINDOWS.txt "$package/"
 
 if [[ -n "$version" ]]; then
     printf 'LumiVault v%s\nFecha: %s\n' "$version" "$(date +%F)" > "$package/VERSION.txt"

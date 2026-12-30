@@ -18,6 +18,9 @@ class ConsoleWorkflowTest {
         Path first = Files.createDirectory(sandbox.resolve("instalación"));
         Path second = Files.createDirectory(sandbox.resolve("acceso directo"));
         assertThat(run(first, "", "view.Main", "console")).contains("Falta un catálogo");
+        Path catalog = catalogPath();
+        assertThat(catalog.getParent()).isDirectory();
+        assertThat(catalog).doesNotExist();
         assertThat(run(first, "", "view.Main", "--crear-catalogo")).contains("Catálogo vacío creado");
         String output = run(first, """
             2
@@ -45,6 +48,25 @@ class ConsoleWorkflowTest {
             .doesNotContain("ID: 999 |");
         assertThat(first.resolve("data")).doesNotExist();
         assertThat(second.resolve("data")).doesNotExist();
+    }
+
+    @Test
+    void openingInstallationPreservesAnInvalidCatalog() throws Exception {
+        Path catalog = catalogPath();
+        Files.createDirectories(catalog.getParent());
+        byte[] contents = "Copia incorrecta".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        Files.write(catalog, contents);
+
+        assertThat(run(sandbox, "", "view.Main", "console")).contains("No se pudo abrir el catálogo");
+        assertThat(Files.readAllBytes(catalog)).isEqualTo(contents);
+        assertThat(run(sandbox, "", "view.Main", "--crear-catalogo")).contains("No se pudo crear el catálogo");
+        assertThat(Files.readAllBytes(catalog)).isEqualTo(contents);
+    }
+
+    private Path catalogPath() {
+        Path profile = sandbox.resolve("perfil temporal");
+        Path userData = java.io.File.separatorChar == '\\' ? profile : profile.resolve(".local/share");
+        return userData.resolve("LumiVault/data/lumivault.db");
     }
 
     private String run(Path workingDirectory, String input, String... arguments) throws Exception {

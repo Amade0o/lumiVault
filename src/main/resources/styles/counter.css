@@ -162,7 +162,7 @@
     -fx-border-width: 2;
     -fx-border-color: transparent;
 }
-.counter-reader:focused { -fx-border-color: -fx-green-light; }
+.counter-reader:focus-within { -fx-border-color: -fx-green-light; }
 .counter-barcode { -fx-fill: white; }
 .label.counter-reader-title {
     -fx-text-fill: white;

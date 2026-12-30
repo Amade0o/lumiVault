@@ -41,12 +41,13 @@ public class DatabaseConnection {
             boolean development = System.getProperty("lumivault.dataDir") != null;
             Path databasePath;
             try {
-                databasePath = CatalogLocation.database();
-                if (development) {
-                    Files.createDirectories(databasePath.getParent());
-                } else if (!Files.isRegularFile(databasePath) || Files.size(databasePath) == 0) {
-                    throw new IOException("Falta un catálogo válido en " + databasePath
-                        + ". Cerrá v1 y copiá el catálogo vigente antes de abrir v2.");
+                databasePath = getCatalogPath();
+                Files.createDirectories(databasePath.getParent());
+                if (!development && Files.notExists(databasePath)) {
+                    throw new IOException("Falta un catálogo en " + databasePath);
+                }
+                if (!development && (!Files.isRegularFile(databasePath) || Files.size(databasePath) == 0)) {
+                    throw new IOException("El catálogo debe ser un archivo SQLite válido: " + databasePath);
                 }
                 if (!Files.isWritable(databasePath.getParent()) ||
                         (Files.exists(databasePath) && !Files.isWritable(databasePath))) {
@@ -93,6 +94,10 @@ public class DatabaseConnection {
         }
     }
     
+    public Path getCatalogPath() throws IOException {
+        return CatalogLocation.database();
+    }
+
     public Path getActiveDatabase() {
         return activeDatabase;
     }

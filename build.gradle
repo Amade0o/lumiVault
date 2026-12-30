@@ -56,6 +56,7 @@ launch4j {
     bundledJrePath = 'jre'
     jreMinVersion = '21'
     headerType = 'gui'
+    icon = file('src/main/windows/lumivault.ico').absolutePath
     dontWrapJar = true
     jarTask = tasks.shadowJar
 }

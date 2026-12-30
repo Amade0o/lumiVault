@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -24,6 +25,10 @@ import javafx.scene.input.ContextMenuEvent;
 import javafx.stage.Stage;
 import model.Category;
 
+import java.awt.Desktop;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 
 // Arranque y navegación de la ventana principal.
@@ -56,35 +61,77 @@ public class MainApp extends Application {
         primaryStage.getIcons().add(logo);
 
         scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, event -> event.consume());
+        openCatalog(primaryStage, logo);
+        primaryStage.show();
+    }
+
+    private void openCatalog(Stage stage, Image logo) {
         try {
             DatabaseConnection.getInstance().getConnection();
-            controller = new Controller();
-
-            counterView = new CounterView(controller);
-            StackPane counterContent = new StackPane(counterView);
-            counterContent.getStyleClass().add("counter-content");
-            counterContent.setAlignment(Pos.TOP_CENTER);
-            counterScroll = scrollPage(counterContent);
-            counterScroll.getStyleClass().add("counter-scroll");
-            PseudoClass compact = PseudoClass.getPseudoClass("compact");
-            counterScroll.viewportBoundsProperty().addListener((observable, previous, viewport) ->
-                counterContent.pseudoClassStateChanged(compact,
-                    viewport.getWidth() < 560 || viewport.getHeight() < 460));
-
-            mainLayout.setTop(createHeader(logo));
-            showCounter();
-
-            Platform.runLater(counterView::activate);
         } catch (SQLException failure) {
-            Label heading = ProductsView.label("No se pudo abrir el catálogo", "products-heading");
-            Label detail = ProductsView.label(failure.getMessage(), "products-detail");
-            Button close = ProductsView.button("Cerrar LumiVault");
-            close.setOnAction(event -> primaryStage.close());
-            VBox error = new VBox(12, heading, detail, close);
-            error.setPadding(new Insets(24));
-            mainLayout.setCenter(scrollPage(error));
+            showCatalogError(stage, logo, failure);
+            return;
         }
-        primaryStage.show();
+        controller = new Controller();
+
+        counterView = new CounterView(controller);
+        StackPane counterContent = new StackPane(counterView);
+        counterContent.getStyleClass().add("counter-content");
+        counterContent.setAlignment(Pos.TOP_CENTER);
+        counterScroll = scrollPage(counterContent);
+        counterScroll.getStyleClass().add("counter-scroll");
+        PseudoClass compact = PseudoClass.getPseudoClass("compact");
+        counterScroll.viewportBoundsProperty().addListener((observable, previous, viewport) ->
+            counterContent.pseudoClassStateChanged(compact,
+                viewport.getWidth() < 560 || viewport.getHeight() < 460));
+
+        mainLayout.setTop(createHeader(logo));
+        showCounter();
+
+        Platform.runLater(counterView::activate);
+    }
+
+    private void showCatalogError(Stage stage, Image logo, SQLException failure) {
+        Path catalog = null;
+        try {
+            catalog = DatabaseConnection.getInstance().getCatalogPath();
+        } catch (IOException ignored) {
+            // El error de apertura ya explica por qué no se encontró la ruta.
+        }
+        Path folder = catalog == null ? null : catalog.getParent();
+        boolean folderReady = folder != null && Files.isDirectory(folder);
+        boolean missing = folderReady && Files.notExists(catalog);
+
+        Label heading = ProductsView.label(
+            missing ? "Copiá tu catálogo para continuar" : "No se pudo abrir el catálogo", "products-heading");
+        String message = missing
+            ? "Con v1 cerrada, copiá el archivo lumivault.db respaldado a:\n" + folder
+                + "\nDespués pulsá «Volver a intentar»."
+            : failure.getMessage();
+        Label detail = ProductsView.label(message, "products-detail");
+
+        Button openFolder = ProductsView.button("Abrir carpeta");
+        openFolder.getStyleClass().add("products-secondary");
+        openFolder.setDisable(!folderReady);
+        openFolder.setOnAction(event -> openCatalogFolder(folder, detail));
+        Button retry = ProductsView.button("Volver a intentar");
+        retry.setOnAction(event -> openCatalog(stage, logo));
+        Button close = ProductsView.button("Cerrar LumiVault");
+        close.getStyleClass().add("products-secondary");
+        close.setOnAction(event -> stage.close());
+
+        VBox error = new VBox(12, heading, detail, new FlowPane(8, 8, openFolder, retry, close));
+        error.setPadding(new Insets(24));
+        mainLayout.setCenter(scrollPage(error));
+    }
+
+    private void openCatalogFolder(Path folder, Label detail) {
+        try {
+            Desktop.getDesktop().open(folder.toFile());
+        } catch (IOException | UnsupportedOperationException | IllegalArgumentException failure) {
+            detail.setText("No se pudo abrir la carpeta automáticamente. Abrí esta ruta:\n" + folder
+                + "\nDespués pulsá «Volver a intentar».");
+        }
     }
 
     @Override

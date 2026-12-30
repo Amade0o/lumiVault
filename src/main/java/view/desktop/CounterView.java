@@ -32,7 +32,7 @@ final class CounterView extends VBox {
 
     private Mode mode = Mode.SCAN;
     private final HBox reader = new HBox(18);
-    private final StringBuilder scanBuffer = new StringBuilder();
+    private final TextField scanInput = new TextField();
     private final VBox field = new VBox(10);
     private final FlowPane alternatives = new FlowPane(10, 8);
     private final Label productName = label("", "counter-product");
@@ -71,33 +71,25 @@ final class CounterView extends VBox {
         barcode.setContent("M1 1h3v30H1z M7 1h2v30H7z M12 1h5v30h-5z M20 1h2v30h-2z "
             + "M25 1h3v30h-3z M31 1h2v30h-2z M36 1h4v30h-4z");
         barcode.getStyleClass().add("counter-barcode");
-        reader.getChildren().addAll(barcode, label("Escaneá el producto", "counter-reader-title"));
-        reader.setId("counter-reader");
+        Label scanLabel = label("Escaneá el producto", "counter-reader-title");
+        scanLabel.setLabelFor(scanInput);
+        scanInput.setId("counter-reader");
+        scanInput.setPromptText("Código de barras");
+        scanInput.setMinWidth(0);
+        scanInput.setOnAction(event -> {
+            event.consume();
+            String code = scanInput.getText().strip();
+            scanInput.clear();
+            if (!code.isEmpty()) {
+                lookUp(code);
+            }
+        });
+        VBox scanner = new VBox(8, scanLabel, scanInput);
+        scanner.setMinWidth(0);
+        HBox.setHgrow(scanner, Priority.ALWAYS);
+        reader.getChildren().addAll(barcode, scanner);
         reader.getStyleClass().add("counter-reader");
         reader.setAlignment(Pos.CENTER_LEFT);
-        reader.setFocusTraversable(true);
-        reader.setAccessibleText("Escaneá el producto con el lector de código de barras");
-        reader.setOnMousePressed(event -> reader.requestFocus());
-        reader.focusedProperty().addListener((obs, previous, focused) -> scanBuffer.setLength(0));
-        reader.setOnKeyTyped(event -> {
-            if (!event.isShortcutDown() && !event.isAltDown()) {
-                event.getCharacter().codePoints().filter(c -> !Character.isISOControl(c))
-                    .forEach(scanBuffer::appendCodePoint);
-                event.consume();
-            }
-        });
-        reader.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                String code = scanBuffer.toString().strip();
-                scanBuffer.setLength(0);
-                if (!code.isEmpty()) {
-                    lookUp(code);
-                }
-                event.consume();
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                scanBuffer.setLength(0);
-            }
-        });
 
         Button manual = secondaryButton("Escribir código", "counter-mode-code");
         manual.setGraphic(actionIcon("M2 4h16v12H2z M5 8h1 M9 8h1 M13 8h1 M6 12h8"));
@@ -180,7 +172,7 @@ final class CounterView extends VBox {
 
     private void openMode(Mode next) {
         mode = next;
-        scanBuffer.setLength(0);
+        scanInput.clear();
         input.clear();
         boolean scanning = mode == Mode.SCAN;
         setVisible(reader, scanning);
@@ -190,7 +182,7 @@ final class CounterView extends VBox {
         showMatches(false);
         setVisible(result, false);
         if (scanning) {
-            reader.requestFocus();
+            scanInput.requestFocus();
         } else {
             inputLabel.setText(mode == Mode.NAME ? "Nombre del producto" : "Código de barras");
             input.setPromptText(mode == Mode.NAME ? "Escribí parte del nombre" : "Escribí el código completo");
@@ -259,6 +251,7 @@ final class CounterView extends VBox {
         } catch (SQLException failure) {
             showError(failure);
         }
+        scanInput.requestFocus();
     }
 
     private void showError(SQLException failure) {

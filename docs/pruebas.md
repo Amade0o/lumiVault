@@ -21,7 +21,7 @@ La prueba en el mostrador incluye el lector físico, el foco de la ventana, la l
 
 Usar una copia del catálogo para las pruebas que guardan datos.
 
-- [ ] Abrir la aplicación. Escanear dos productos seguidos sin tocar el mouse. Verificar el nombre y el precio de cada uno y que el lector quede listo para el siguiente.
+- [ ] Abrir la aplicación con el acceso directo. Escanear dos productos seguidos sin tocar el mouse ni usar Tab. Después escanear un código desconocido y volver a uno válido. El campo debe quedar vacío y enfocado tras cada Enter.
 - [ ] Elegir «Escribir código» e ingresar un código con cero inicial. Probar con Enter y con «Buscar». Verificar que aparezca el producto correcto.
 - [ ] Después de un producto conocido, consultar un código inventado. Debe aparecer el aviso y desaparecer el precio anterior. Escanear luego un código válido.
 - [ ] Consultar el código `7798130022094` en la copia recibida. Debe aparecer «interruptor x2 negro o blanco» con «Precio sin asignar».

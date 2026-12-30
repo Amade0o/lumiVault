@@ -112,7 +112,7 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 - [x] **Distinguir un producto sin precio de un código desconocido.** Se verificó «Precio sin asignar» con «interruptor x2 negro o blanco», que figura con $0.
 - [x] **Mantener el stock como función secundaria.** El alta de JavaFX empieza con stock cero. Stock queda en una sección compacta debajo de los accesos principales de Administración, con el botón «Registrar movimientos». En una sola pantalla permite buscar por nombre o el comienzo del código, ver el stock actual y registrar una entrada o salida. Los resultados distinguen el nombre del código de barras, y el escaneo con Enter selecciona el producto. La consola conserva sus operaciones de stock. Un artículo agotado conserva el último precio registrado.
 - [x] **Eliminar las estadísticas de Administración.** Se retiraron el resumen, los totales de productos, categorías, stock y valor del inventario, y la actualización de gráficos. Administración muestra los accesos de gestión y la actividad reciente.
-- [ ] **Crear o corregir los iconos** del ejecutable, la ventana y los controles que se ven mal.
+- [x] **Incluir el icono de LumiVault en el ejecutable de Windows.** Se verificaron las siete resoluciones del logo dentro del recurso del `.exe`. La ventana JavaFX usa el mismo logo. Queda comprobar cómo se ve en el ejecutable y en un acceso directo nuevo en Windows.
 
 ## Administración de productos y precios
 
@@ -153,6 +153,9 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ### Con el equipo del local
 
+- [x] Corregir el flujo de lecturas consecutivas. El mostrador usa un campo de texto que queda listo después de cada Enter. Se probaron cuatro entradas con teclado en Linux, incluidas una desconocida y una sin precio, además del regreso desde el ingreso manual.
+- [x] Confirmar en Windows que el acceso directo abre el catálogo, que se generan respaldos y que la resta de $0,10 a dos productos persiste tras cerrar y volver a abrir. Verificación informada por el responsable.
+- [x] El responsable confirmó en su prueba de Windows que puede escanear varios productos seguidos sin tocar el mouse ni el teclado y que el acceso directo muestra el icono.
 - [ ] **Probar el lector físico del mostrador.** Comprobar que el mostrador abra listo para escanear, que reciba dos códigos consecutivos y que muestre el aviso correcto ante un código desconocido. Verificar la consulta y el alta con lector.
 - [ ] **Medir los tiempos en el equipo del local.** Medir desde el escaneo hasta que aparezca el precio y comprobar si hay demoras perceptibles al guardar un precio y regresar al mostrador.
 - [ ] **Verificar la interfaz en dos tareas reales.** El padre consulta varios precios seguidos. Marcelo entra a Administración, cambia un precio y vuelve al mostrador. Comprobar la legibilidad en la pantalla del negocio.
@@ -160,9 +163,11 @@ Para cada problema que aparezca, anotar qué falla y elegir el arreglo más simp
 
 ### Al instalar la v2
 
-Seguir la [guía de actualización](../README.md#actualizar-el-local-de-marcelo) con el catálogo vigente de Marcelo.
+Seguir la [guía de actualización](INSTRUCCIONES-WINDOWS.txt) con el catálogo vigente de Marcelo.
 
-- [ ] **Respaldar el catálogo con la v1 cerrada y preparar el paso manual antes de abrir v2.** Recordarle al responsable que identifique la carpeta vigente de la v1, cree la carpeta de destino si falta y copie la carpeta `data` a `%LOCALAPPDATA%\LumiVault` en la cuenta compartida del mostrador.
+- [x] **Separar la guía de instalación del README público.** El README explica cómo ejecutar y probar el proyecto clonado en Windows y Linux. El ZIP trae `INSTRUCCIONES-WINDOWS.txt` junto al ejecutable, con las rutas para instalar, copiar el catálogo y crear el acceso directo.
+- [x] **Crear la carpeta del catálogo en el primer arranque.** Si falta el archivo, la ventana guía la copia y permite volver a intentar. En JavaFX se comprobó que se crea solo la carpeta, se informa si una carpeta ocupa el lugar del archivo, se conserva un archivo inválido y se vuelve al lector después de copiar el catálogo de Marcelo. Queda probar el botón «Abrir carpeta» con el Explorador de Windows del local.
+- [ ] **Respaldar el catálogo con v1 cerrada y copiarlo a v2.** En la cuenta habitual del mostrador, abrir la carpeta de destino desde v2, copiar los archivos respaldados y pulsar «Volver a intentar». Si el destino ya contiene un catálogo, verificar cuál está vigente antes de reemplazarlo.
 - [ ] **Repetir la prueba de migración con el ejecutable final de Windows sobre un duplicado del catálogo vigente.** Usar el total real de ese día. Cotejar por código todos los productos, precios y categorías, incluidos los nuevos. Verificar el historial y comprobar que cada diferencia coincida con un cambio acordado para la migración. Conservar el respaldo previo y comprobar que se pueda recuperar en una ubicación aparte.
 - [ ] **Comprobar el guardado y el acceso directo con la cuenta habitual de Windows 10 Pro.** Confirmar que el acceso directo abra el catálogo esperado y muestre su ruta en el panel principal. Verificar con la copia de prueba que se pueda cambiar un precio y volver a verlo tras cerrar y reabrir con permisos de usuario común. La causa exacta del error de permisos de la instalación anterior sigue por confirmar.
 
